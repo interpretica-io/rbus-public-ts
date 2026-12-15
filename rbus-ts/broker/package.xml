@@ -3,7 +3,7 @@
     <description>rtrouted under a hostile local client</description>
     <!-- @page rbus-broker rtrouted under a hostile local client
           @objective Every local account can connect to rtrouted, which runs as root. The tests send it what a client is not supposed to send and check the broker keeps serving everyone. Each test runs on the upstream build (known-bad control) and on the fixed build.
-          @par Requirements: REQ-SEC-1..4
+          @par Requirements: REQ-SEC-1..4, REQ-SEC-15
     -->
     <author mailto="maxim.menshikov@interpretica.io" />
     <session track_conf="silent">
@@ -65,6 +65,20 @@
                 <value>topic_max</value>
                 <value>payload_huge</value>
                 <value>long_topic</value>
+            </arg>
+        </run>
+        <run name="marker_dir">
+            <script name="marker_dir">
+                <objective>Let the local user make /tmp/.rbus first, with the given entries, then start the bus as root. @par Requirements: REQ-SEC-15 (RBUS-TS-10) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="entry">
+                <value>none</value>
+                <value>link</value>
+                <value>fifo</value>
             </arg>
         </run>
     </session>

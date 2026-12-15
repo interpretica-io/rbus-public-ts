@@ -146,6 +146,16 @@
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">payload_huge</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">long_topic</arg><notes /></iter>
           </test>
+          <test name="marker_dir" type="script">
+            <objective>Let the local user make /tmp/</objective>
+            <notes />
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="entry">none</arg><notes /><results><result value="FAILED"><verdict>rtrouted kept a /tmp/.rbus that another user owns</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="entry">link</arg><notes /><results><result value="FAILED"><verdict>a root rbus component truncated a file through a link in a /tmp/.rbus that another user owns</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="entry">fifo</arg><notes /><results><result value="FAILED"><verdict>a root rbus component hung on a FIFO in a /tmp/.rbus that another user owns</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="entry">none</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="entry">link</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="entry">fifo</arg><notes /></iter>
+          </test>
         </iter>
       </test>
       <test name="provider" type="package">
@@ -188,6 +198,46 @@
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="interval">536870912</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="interval">2147483647</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="interval">-1</arg><notes /></iter>
+          </test>
+          <test name="filter_value_type" type="script">
+            <objective>Subscribe with a filter whose value has the given type</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="vtype">int32</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="vtype">string</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="vtype">bytes</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="vtype">none</arg><notes /><results><result value="FAILED"><verdict>the provider died storing a subscription filter whose value it cannot encode</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="vtype">object</arg><notes /><results><result value="FAILED"><verdict>the provider died storing a subscription filter whose value it cannot encode</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="vtype">property</arg><notes /><results><result value="FAILED"><verdict>the provider died storing a subscription filter whose value it cannot encode</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="vtype">int32</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="vtype">string</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="vtype">bytes</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="vtype">none</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="vtype">object</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="vtype">property</arg><notes /></iter>
+          </test>
+          <test name="filter_bytes_compare" type="script">
+            <objective>Subscribe twice with byte filters of the given lengths</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="first_len">64</arg><arg name="second_len">64</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="first_len">65</arg><arg name="second_len">64</arg><notes /><results><result value="FAILED"><verdict>the provider read past a byte filter comparing it with a longer one (heap-buffer-overflow)</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="first_len">4096</arg><arg name="second_len">1</arg><notes /><results><result value="FAILED"><verdict>the provider read past a byte filter comparing it with a longer one (heap-buffer-overflow)</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="first_len">1</arg><arg name="second_len">4096</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="first_len">64</arg><arg name="second_len">64</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="first_len">65</arg><arg name="second_len">64</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="first_len">4096</arg><arg name="second_len">1</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="first_len">1</arg><arg name="second_len">4096</arg><notes /></iter>
+          </test>
+          <test name="session_end_type" type="script">
+            <objective>End a session with a session id of the given type</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="vtype">int32</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="vtype">string</arg><notes /><results><result value="FAILED"><verdict>rbus_session_mgr died on an end of session whose session id is not an int32</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="vtype">boolean</arg><notes /><results><result value="FAILED"><verdict>rbus_session_mgr died on an end of session whose session id is not an int32</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="vtype">none</arg><notes /><results><result value="FAILED"><verdict>rbus_session_mgr died on an end of session whose session id is not an int32</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="vtype">int32</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="vtype">string</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="vtype">boolean</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="vtype">none</arg><notes /></iter>
           </test>
         </iter>
       </test>

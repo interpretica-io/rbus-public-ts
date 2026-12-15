@@ -11,6 +11,10 @@
 | REQ-SEC-7, REQ-DEP-3 | deployment/broker_socket |
 | REQ-SEC-8, REQ-DEP-2 | deployment/unit_file |
 | REQ-SEC-9 | provider/interval_overflow |
+| REQ-SEC-12 | provider/filter_value_type |
+| REQ-SEC-13 | provider/filter_bytes_compare |
+| REQ-SEC-14 | provider/session_end_type |
+| REQ-SEC-15 | broker/marker_dir |
 | REQ-FUN-1 | bus/wire_get, deployment/smoke |
 | REQ-FUN-2 | bus/wire_get |
 | REQ-FUN-3 | bus/inbox_route |

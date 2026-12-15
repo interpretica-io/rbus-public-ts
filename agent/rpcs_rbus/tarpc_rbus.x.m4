@@ -123,6 +123,44 @@ struct tarpc_rbus_path_stat_out {
     tarpc_uint      mode;       /* st_mode as the kernel gives it */
     tarpc_uint      uid;
     tarpc_uint      gid;
+    uint64_t        size;
+};
+
+/* rbus_plant(): as the agent's user, make @a dir (0755) if it does not
+ * exist, then put an entry at <dir>/<pid>_1 for each of the next @a count
+ * process IDs of the system (from /proc/sys/kernel/ns_last_pid): a
+ * symbolic link to @a target when @a fifo is false, a FIFO otherwise.
+ * These are the names rbus_open() writes its marker at. */
+struct tarpc_rbus_plant_in {
+    struct tarpc_in_arg common;
+
+    string          dir<>;
+    string          target<>;
+    tarpc_int       count;
+    tarpc_bool      fifo;
+};
+
+struct tarpc_rbus_plant_out {
+    struct tarpc_out_arg common;
+
+    tarpc_int       retval;
+    tarpc_int       first_pid;
+    tarpc_int       planted;
+    tarpc_uint      dir_uid;
+};
+
+/* rbus_rm_tree(): remove a directory and what it holds, without following
+ * links. A missing path is not an error. */
+struct tarpc_rbus_rm_tree_in {
+    struct tarpc_in_arg common;
+
+    string          path<>;
+};
+
+struct tarpc_rbus_rm_tree_out {
+    struct tarpc_out_arg common;
+
+    tarpc_int       retval;
 };
 
 /* rbus_proc_owners(): the UIDs of every process, from /proc. */
@@ -158,5 +196,7 @@ program rbus
         RPC_DEF(rbus_client_get)
         RPC_DEF(rbus_proc_owners)
         RPC_DEF(rbus_path_stat)
+        RPC_DEF(rbus_plant)
+        RPC_DEF(rbus_rm_tree)
     } = 1;
 } = 53;

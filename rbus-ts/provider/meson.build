@@ -1,5 +1,6 @@
 # Copyright (C) 2026 Interpretica Unipessoal Lda
-tests = [ 'sibling_release', 'partial_path_loop', 'interval_overflow' ]
+tests = [ 'sibling_release', 'partial_path_loop', 'interval_overflow',
+          'filter_value_type', 'filter_bytes_compare', 'session_end_type' ]
 foreach test : tests
     test_exe = test
     test_c = test + '.c'

@@ -38,6 +38,13 @@ recorded as not assessed (open-questions.md Q-2).
 Two local agents: IUT as root, USER without sudo (topology.md). The
 prologue fails the session if the USER agent is root.
 
+## D-8 Shared state in /tmp between tests
+rbusTestProvider keeps its subscriptions in /tmp/rbus_subs_TestProvider
+and refuses a file owned by another user. The filter tests remove it
+before they start the provider, so a file left by another run cannot hide
+the defect. broker/marker_dir removes /tmp/.rbus as root after it runs,
+so the next broker makes it again as root.
+
 ## D-7 tapi_fs_stat and sockets
 tapi_fs_stat() does not list sockets, and the stat RPC of TE is not
 built into this RPC provider (ERPCNOTSUPP). deployment/broker_socket uses

@@ -22,7 +22,9 @@
 #include <ctype.h>
 #include <dirent.h>
 #include <dlfcn.h>
+#include <ftw.h>
 #include <errno.h>
+#include <limits.h>
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
@@ -694,11 +696,86 @@ rbus_path_stat(const char *path, tarpc_rbus_path_stat_out *out)
     out->mode = st.st_mode;
     out->uid = st.st_uid;
     out->gid = st.st_gid;
+    out->size = st.st_size;
     return 0;
 }
 
 TARPC_FUNC_STATIC(rbus_path_stat, {},
 {
     MAKE_CALL(out->retval = func(in->path, out));
+    out->common.errno_changed = false;
+})
+
+static te_errno
+rbus_plant(const char *dir, const char *target, int count, bool fifo,
+           tarpc_rbus_plant_out *out)
+{
+    struct stat st;
+    char        name[PATH_MAX];
+    FILE       *f;
+    int         last = 0;
+    int         i;
+
+    if (mkdir(dir, 0755) != 0 && errno != EEXIST)
+        return TE_OS_RC(TE_RPC, errno);
+    if (lstat(dir, &st) != 0)
+        return TE_OS_RC(TE_RPC, errno);
+    out->dir_uid = st.st_uid;
+
+    f = fopen("/proc/sys/kernel/ns_last_pid", "r");
+    if (f == NULL)
+        return TE_OS_RC(TE_RPC, errno);
+    if (fscanf(f, "%d", &last) != 1)
+    {
+        fclose(f);
+        return TE_RC(TE_RPC, TE_EPROTO);
+    }
+    fclose(f);
+
+    out->first_pid = last + 1;
+    for (i = 1; i <= count; i++)
+    {
+        int rc;
+
+        snprintf(name, sizeof(name), "%s/%d_1", dir, last + i);
+        rc = fifo ? mkfifo(name, 0666) : symlink(target, name);
+        if (rc == 0)
+            out->planted++;
+        else if (errno != EEXIST)
+            break;
+    }
+    return 0;
+}
+
+TARPC_FUNC_STATIC(rbus_plant, {},
+{
+    MAKE_CALL(out->retval = func(in->dir, in->target, in->count, in->fifo,
+                                 out));
+    out->common.errno_changed = false;
+})
+
+static int
+rm_entry(const char *path, const struct stat *st, int flag, struct FTW *ftw)
+{
+    UNUSED(st);
+    UNUSED(ftw);
+    return (flag == FTW_DP ? rmdir(path) : unlink(path)) == 0 ? 0 : -1;
+}
+
+static te_errno
+rbus_rm_tree(const char *path)
+{
+    struct stat st;
+
+    if (lstat(path, &st) != 0)
+        return errno == ENOENT ? 0 : TE_OS_RC(TE_RPC, errno);
+    if (nftw(path, rm_entry, 16, FTW_DEPTH | FTW_PHYS) != 0)
+        return TE_OS_RC(TE_RPC, errno);
+    return 0;
+}
+
+TARPC_FUNC_STATIC(rbus_rm_tree, {},
+{
+    MAKE_CALL(out->retval = func(in->path));
     out->common.errno_changed = false;
 })

@@ -238,13 +238,59 @@ rpc_rbus_path_stat(rcf_rpc_server *rpcs, const char *path, rbus_ts_stat *st)
     CHECK_RETVAL_VAR_ERR_COND(rbus_path_stat, out.retval, false,
                               TE_RC(TE_TAPI, TE_ECORRUPTED), false);
     TAPI_RPC_LOG(rpcs, rbus_path_stat, "%s",
-                 "%r exists=%d sock=%d mode=%o uid=%u gid=%u", path,
+                 "%r exists=%d sock=%d mode=%o uid=%u gid=%u size=%llu", path,
                  out.retval, out.exists, out.is_sock, out.mode, out.uid,
-                 out.gid);
+                 out.gid, (unsigned long long)out.size);
     st->exists = out.exists;
     st->is_sock = out.is_sock;
     st->mode = out.mode;
     st->uid = out.uid;
     st->gid = out.gid;
+    st->size = out.size;
     RETVAL_TE_ERRNO(rbus_path_stat, out.retval);
+}
+
+te_errno
+rpc_rbus_plant(rcf_rpc_server *rpcs, const char *dir, const char *target,
+               int count, bool fifo, rbus_ts_plant *res)
+{
+    tarpc_rbus_plant_in  in;
+    tarpc_rbus_plant_out out;
+
+    memset(&in, 0, sizeof(in));
+    memset(&out, 0, sizeof(out));
+    memset(res, 0, sizeof(*res));
+    in.dir = (char *)dir;
+    in.target = (char *)target;
+    in.count = count;
+    in.fifo = fifo;
+
+    rcf_rpc_call(rpcs, "rbus_plant", &in, &out);
+    CHECK_RETVAL_VAR_ERR_COND(rbus_plant, out.retval, false,
+                              TE_RC(TE_TAPI, TE_ECORRUPTED), false);
+    TAPI_RPC_LOG(rpcs, rbus_plant, "%s, %s, %d, %s",
+                 "%r first_pid=%d planted=%d dir_uid=%u", dir, target, count,
+                 fifo ? "fifo" : "link", out.retval, out.first_pid,
+                 out.planted, out.dir_uid);
+    res->first_pid = out.first_pid;
+    res->planted = out.planted;
+    res->dir_uid = out.dir_uid;
+    RETVAL_TE_ERRNO(rbus_plant, out.retval);
+}
+
+te_errno
+rpc_rbus_rm_tree(rcf_rpc_server *rpcs, const char *path)
+{
+    tarpc_rbus_rm_tree_in  in;
+    tarpc_rbus_rm_tree_out out;
+
+    memset(&in, 0, sizeof(in));
+    memset(&out, 0, sizeof(out));
+    in.path = (char *)path;
+
+    rcf_rpc_call(rpcs, "rbus_rm_tree", &in, &out);
+    CHECK_RETVAL_VAR_ERR_COND(rbus_rm_tree, out.retval, false,
+                              TE_RC(TE_TAPI, TE_ECORRUPTED), false);
+    TAPI_RPC_LOG(rpcs, rbus_rm_tree, "%s", "%r", path, out.retval);
+    RETVAL_TE_ERRNO(rbus_rm_tree, out.retval);
 }

@@ -38,10 +38,21 @@ extern "C" {
 /** rtMessage flags. */
 #define RBUS_TS_F_REQUEST       0x01
 #define RBUS_TS_F_RESPONSE      0x02
+/* rtrouted bounces a request that no route takes with this flag */
+#define RBUS_TS_F_UNDELIVERABLE 0x04
 
 /** rbusValue type codes on the wire. */
+#define RBUS_TS_T_BOOLEAN       0x500
 #define RBUS_TS_T_INT32         0x507
+#define RBUS_TS_T_STRING        0x50e
+#define RBUS_TS_T_BYTES         0x50f
+#define RBUS_TS_T_PROPERTY      0x510
 #define RBUS_TS_T_OBJECT        0x511
+#define RBUS_TS_T_NONE          0x512
+
+/* rbusError_t codes the tests check. */
+#define RBUS_TS_E_SUCCESS       0
+#define RBUS_TS_E_INVALID_INPUT 2
 
 /** Parameters of rbusTestProvider used by the tests. */
 #define RBUS_TS_PARAM_BOOL      "Device.TestProvider.Value.BOOLEAN"
@@ -58,6 +69,7 @@ typedef struct rbus_ts_proc {
     tapi_job_channel_t *log;        /**< every line, readable */
     tapi_job_channel_t *san;        /**< sanitizer report lines */
     tapi_job_channel_t *frame;      /**< function names of stack frames */
+    tapi_job_channel_t *assertion;  /**< function of a failed assert() */
     char                name[64];
 } rbus_ts_proc;
 
@@ -66,6 +78,7 @@ typedef struct rbus_ts_san {
     bool       reported;    /**< there was a report */
     char       kind[64];    /**< e.g. "heap-use-after-free" */
     te_string  frames;      /**< function names, one per line */
+    char       assert_func[64]; /**< function whose assert() failed, or "" */
 } rbus_ts_san;
 
 /** Test context. */
@@ -107,6 +120,33 @@ extern te_errno rbus_ts_broker_start(rbus_ts_ctx *ctx);
  */
 extern te_errno rbus_ts_provider_start(rbus_ts_ctx *ctx, const char *prog,
                                        const char *ready_param);
+
+/**
+ * Start a program of the build that registers only methods (e.g.
+ * rbus_session_mgr) and wait until a METHOD_RPC of @p method with no
+ * in-params gets a reply from it, sent by the user agent.
+ */
+extern te_errno rbus_ts_method_provider_start(rbus_ts_ctx *ctx,
+                                              const char *prog,
+                                              const char *method);
+
+/**
+ * A METHOD_RPC request body, as librbus sends it, with one in-param.
+ *
+ * @param value encoded value of the in-param (type and data), or @c NULL
+ *              for a request with no in-params.
+ */
+extern void rbus_ts_body_method(te_dbuf *b, const char *method,
+                                const char *param, const te_dbuf *value);
+
+/**
+ * An encoded rbus value of the types the tests use: @c int32 (@p n is the
+ * value), @c string ("x"), @c bytes (@p n bytes 'A'), @c boolean, @c none,
+ * @c object (empty object) and @c property (a list of one int32 property).
+ *
+ * @return @c TE_EINVAL for an unknown type name.
+ */
+extern te_errno rbus_ts_value(te_dbuf *b, const char *type, int n);
 
 /** Whether a process is still running. */
 extern bool rbus_ts_proc_alive(rbus_ts_proc *proc);
@@ -225,11 +265,31 @@ typedef struct rbus_ts_stat {
     uint32_t mode;
     uint32_t uid;
     uint32_t gid;
+    uint64_t size;
 } rbus_ts_stat;
 
 /** RPC: lstat() of a path on the agent. */
 extern te_errno rpc_rbus_path_stat(rcf_rpc_server *rpcs, const char *path,
                                    rbus_ts_stat *st);
+
+/** What rbus_plant() did. */
+typedef struct rbus_ts_plant {
+    int      first_pid;     /**< first process ID with an entry */
+    int      planted;       /**< entries made */
+    uint32_t dir_uid;       /**< owner of the directory */
+} rbus_ts_plant;
+
+/**
+ * RPC: as the agent's user, make @p dir if missing and put an entry at
+ * <dir>/<pid>_1 for each of the next @p count process IDs: a link to
+ * @p target, or a FIFO when @p fifo is true.
+ */
+extern te_errno rpc_rbus_plant(rcf_rpc_server *rpcs, const char *dir,
+                               const char *target, int count, bool fifo,
+                               rbus_ts_plant *res);
+
+/** RPC: remove a directory tree without following links. */
+extern te_errno rpc_rbus_rm_tree(rcf_rpc_server *rpcs, const char *path);
 
 /** One process from rbus_proc_owners(). */
 typedef struct rbus_ts_proc_owner {

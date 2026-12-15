@@ -2,8 +2,8 @@
 <package version="1.0">
     <description>An rbus provider under a hostile local client</description>
     <!-- @page rbus-provider An rbus provider under a hostile local client
-          @objective A provider takes requests from any client of the bus. The tests send rbusTestProvider requests with values at the limits and check it keeps answering. Each test runs on the upstream build (known-bad control) and on the fixed build.
-          @par Requirements: REQ-SEC-5..6, REQ-SEC-9
+          @objective A provider takes requests from any client of the bus. The tests send rbusTestProvider and rbus_session_mgr requests with values at the limits and check it keeps answering. Each test runs on the upstream build (known-bad control) and on the fixed build.
+          @par Requirements: REQ-SEC-5..6, REQ-SEC-9, REQ-SEC-12..14
     -->
     <author mailto="maxim.menshikov@interpretica.io" />
     <session track_conf="silent">
@@ -50,6 +50,59 @@
                 <value>536870912</value>
                 <value>2147483647</value>
                 <value>-1</value>
+            </arg>
+        </run>
+        <run name="filter_value_type">
+            <script name="filter_value_type">
+                <objective>Subscribe with a filter whose value has the given type. @par Requirements: REQ-SEC-12 (RBUS-TS-7) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="vtype">
+                <value>int32</value>
+                <value>string</value>
+                <value>bytes</value>
+                <value>none</value>
+                <value>object</value>
+                <value>property</value>
+            </arg>
+        </run>
+        <run name="filter_bytes_compare">
+            <script name="filter_bytes_compare">
+                <objective>Subscribe twice with byte filters of the given lengths. @par Requirements: REQ-SEC-13 (RBUS-TS-8) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="first_len" list="len">
+                <value>64</value>
+                <value>65</value>
+                <value>4096</value>
+                <value>1</value>
+            </arg>
+            <arg name="second_len" list="len">
+                <value>64</value>
+                <value>64</value>
+                <value>1</value>
+                <value>4096</value>
+            </arg>
+        </run>
+        <run name="session_end_type">
+            <script name="session_end_type">
+                <objective>End a session with a session id of the given type. @par Requirements: REQ-SEC-14 (RBUS-TS-9) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="vtype">
+                <value>int32</value>
+                <value>string</value>
+                <value>boolean</value>
+                <value>none</value>
             </arg>
         </run>
     </session>

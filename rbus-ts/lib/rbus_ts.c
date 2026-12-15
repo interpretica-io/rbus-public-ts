@@ -201,7 +201,12 @@ proc_start(rbus_ts_ctx *ctx, rbus_ts_proc *proc, const char *prog,
                 {.use_stderr = true, .filter_name = "frame", .readable = true,
                  .log_level = 0,
                  .re = "#[0-9]+ 0x[0-9a-f]+ in ([A-Za-z_][A-Za-z_0-9]*)",
-                 .extract = 1, .filter_var = &proc->frame}),
+                 .extract = 1, .filter_var = &proc->frame},
+                /* glibc: "prog: file:line: func: Assertion `x' failed." */
+                {.use_stderr = true, .filter_name = "assert", .readable = true,
+                 .log_level = TE_LL_ERROR,
+                 .re = ": ([A-Za-z_][A-Za-z_0-9]*): Assertion `",
+                 .extract = 1, .filter_var = &proc->assertion}),
         });
     if (rc != 0)
     {
@@ -280,6 +285,128 @@ rbus_ts_provider_start(rbus_ts_ctx *ctx, const char *prog,
     return TE_RC(TE_TAPI, TE_ETIMEDOUT);
 }
 
+void
+rbus_ts_body_method(te_dbuf *b, const char *method, const char *param,
+                    const te_dbuf *value)
+{
+    rbus_ts_mp_i32(b, 0);               /* session id */
+    rbus_ts_mp_str(b, method);
+    if (value == NULL)
+    {
+        rbus_ts_mp_i32(b, 0);           /* no in-params */
+    }
+    else
+    {
+        rbus_ts_mp_i32(b, 1);           /* in-params: an object */
+        rbus_ts_mp_str(b, "");          /* object name */
+        rbus_ts_mp_i32(b, 0);           /* object type */
+        rbus_ts_mp_i32(b, 1);           /* one property */
+        rbus_ts_mp_str(b, param);
+        te_dbuf_append(b, value->ptr, value->len);
+        rbus_ts_mp_i32(b, 0);           /* no children */
+    }
+    rbus_ts_mp_finish(b, "METHOD_RPC");
+}
+
+te_errno
+rbus_ts_value(te_dbuf *b, const char *type, int n)
+{
+    static const uint8_t truth = 1;
+
+    if (strcmp(type, "int32") == 0)
+    {
+        rbus_ts_mp_i32(b, RBUS_TS_T_INT32);
+        rbus_ts_mp_i32(b, n);
+    }
+    else if (strcmp(type, "string") == 0)
+    {
+        /* the value decoder reads strings as bin with the NUL inside */
+        rbus_ts_mp_i32(b, RBUS_TS_T_STRING);
+        rbus_ts_mp_bin(b, "x", 2);
+    }
+    else if (strcmp(type, "bytes") == 0)
+    {
+        uint8_t *data = TE_ALLOC(n > 0 ? n : 1);
+
+        memset(data, 'A', n);
+        rbus_ts_mp_i32(b, RBUS_TS_T_BYTES);
+        rbus_ts_mp_bin(b, data, n);
+        free(data);
+    }
+    else if (strcmp(type, "boolean") == 0)
+    {
+        rbus_ts_mp_i32(b, RBUS_TS_T_BOOLEAN);
+        rbus_ts_mp_bin(b, &truth, 1);
+    }
+    else if (strcmp(type, "none") == 0)
+    {
+        rbus_ts_mp_i32(b, RBUS_TS_T_NONE);
+        rbus_ts_mp_bin(b, "", 0);
+    }
+    else if (strcmp(type, "object") == 0)
+    {
+        rbus_ts_mp_i32(b, RBUS_TS_T_OBJECT);
+        rbus_ts_mp_str(b, "");          /* name */
+        rbus_ts_mp_i32(b, 0);           /* type */
+        rbus_ts_mp_i32(b, 0);           /* no properties */
+        rbus_ts_mp_i32(b, 0);           /* no children */
+    }
+    else if (strcmp(type, "property") == 0)
+    {
+        rbus_ts_mp_i32(b, RBUS_TS_T_PROPERTY);
+        rbus_ts_mp_i32(b, 1);           /* one property */
+        rbus_ts_mp_str(b, "p");
+        rbus_ts_mp_i32(b, RBUS_TS_T_INT32);
+        rbus_ts_mp_i32(b, n);
+    }
+    else
+    {
+        ERROR("unknown value type '%s'", type);
+        return TE_RC(TE_TAPI, TE_EINVAL);
+    }
+    return 0;
+}
+
+te_errno
+rbus_ts_method_provider_start(rbus_ts_ctx *ctx, const char *prog,
+                              const char *method)
+{
+    rbus_ts_client cl = { .fd = -1 };
+    rbus_ts_msg    reply = { .payload = TE_DBUF_INIT(0) };
+    te_dbuf        body = TE_DBUF_INIT(0);
+    int            waited;
+    te_errno       rc;
+
+    rc = proc_start(ctx, &ctx->provider, prog, NULL);
+    if (rc != 0)
+        return rc;
+
+    rbus_ts_body_method(&body, method, NULL, NULL);
+    rc = rbus_ts_client_open(&cl, ctx->user, "ready");
+    for (waited = 0; rc == 0 && waited < START_TIMEOUT_MS; waited += POLL_MS)
+    {
+        te_motivated_msleep(POLL_MS, "wait for the provider to register");
+        rbus_ts_msg_free(&reply);
+        rc = rbus_ts_client_request(&cl, method, &body, 1000, &reply);
+        /* until the method is registered, rtrouted bounces the request */
+        if (rc == 0 && reply.got &&
+            (reply.flags & RBUS_TS_F_UNDELIVERABLE) == 0)
+            break;
+        reply.got = false;
+        if (!tapi_job_is_running(ctx->provider.job))
+            break;
+    }
+    if (rc == 0 && !reply.got)
+    {
+        ERROR("%s does not answer a call of %s", prog, method);
+        rc = TE_RC(TE_TAPI, TE_ETIMEDOUT);
+    }
+    rbus_ts_client_close(&cl);
+    rbus_ts_msg_free(&reply);
+    te_dbuf_free(&body);
+    return rc;
+}
+
 bool
 rbus_ts_proc_alive(rbus_ts_proc *proc)
 {
@@ -317,7 +444,17 @@ rbus_ts_proc_san(rbus_ts_proc *proc, int timeout_ms, rbus_ts_san *san)
             te_string_append(&san->frames, "%s\n", buf.data.ptr);
         te_string_reset(&buf.data);
     }
+    while (tapi_job_receive(TAPI_JOB_CHANNEL_SET(proc->assertion), 200,
+                            &buf) == 0)
+    {
+        if (buf.data.len > 0 && san->assert_func[0] == '\0')
+            te_strlcpy(san->assert_func, buf.data.ptr,
+                       sizeof(san->assert_func));
+        te_string_reset(&buf.data);
+    }
     te_string_free(&buf.data);
+    if (san->assert_func[0] != '\0')
+        RING("%s: assertion failed in %s", proc->name, san->assert_func);
     if (san->reported)
         RING("%s: sanitizer report '%s', frames:\n%s", proc->name, san->kind,
              te_string_value(&san->frames));

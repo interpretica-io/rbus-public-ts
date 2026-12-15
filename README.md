@@ -18,8 +18,8 @@ fixes.
 | host-baseline | accounts, account integrity, file permissions and process owners of the agent (tsf-fs and an RPC on `/proc`) |
 | deployment | the install manifest, `conf/rbus.service`, who can reach the broker, a smoke scenario |
 | bus | known-good controls: a get through librbus and through the suite's own frames, routing between two clients |
-| broker | rtrouted under a hostile client: dispatch use after free, bad subscribe JSON, a client that does not read, header limits |
-| provider | rbusTestProvider under a hostile client: sibling release, partial path loop, interval overflow |
+| broker | rtrouted under a hostile client: dispatch use after free, bad subscribe JSON, a client that does not read, header limits, a /tmp/.rbus made by the user |
+| provider | rbusTestProvider and rbus_session_mgr under a hostile client: sibling release, partial path loop, interval overflow, filter value types, byte filter comparison, session id types |
 
 ## How it reaches rbus
 
@@ -59,9 +59,9 @@ git clone https://github.com/interpretica-io/test-environment ../test-environmen
 
 ## Findings
 
-See `docs/findings-intake.md`. Five new defects (RBUS-TS-1 to 5) and one
-known (RBUS-TS-6, open PR 542) fail on the upstream build and pass on the
-fixed one.
+See `docs/findings-intake.md`. Nine new defects (RBUS-TS-1 to 5 and 7
+to 10) and one known (RBUS-TS-6, open PR 542) fail on the upstream build
+and pass on the fixed one.
 
 The assessment is in `docs/`: domain, requirements, threat model,
 findings intake, security ideas, decisions, topology, traceability, open

@@ -1,7 +1,7 @@
 # Findings intake
 
 Revision under test: rdkcentral/rbus `develop` at 4c66b06. Fixed build:
-branch `aob/fixes` of the suite author's rbus checkout (six commits).
+branch `aob/fixes` of the suite author's rbus checkout (ten commits).
 
 Inputs: no issue tracker export and no analyzer report were given. The
 known-bug input is the list of open and closed upstream pull requests,
@@ -15,6 +15,10 @@ findings below come from code reading and the runs of this suite.
 | RBUS-TS-3 | provider: endless loop in `_convert_reg_name_to_instance_name()` | CWE-835 | new (PR 542 adds bounds, the loop stays) | provider/partial_path_loop | FAILED | PASSED |
 | RBUS-TS-4 | provider: interval * 1000 overflows; 536870912 gives thousands of events per second | CWE-190 | new (PRs cap the number of subscriptions only) | provider/interval_overflow | FAILED (4 iterations) | PASSED |
 | RBUS-TS-5 | rtrouted: blocking sendmsg() with no timeout; one client that does not read freezes the broker | CWE-400 | new (closed PR 463 touched direct mode only) | broker/slow_reader | FAILED | PASSED |
+| RBUS-TS-7 | provider: `assert(false)` in `rbusValue_Encode()` when the subscription cache stores a filter whose value is none, object or property | CWE-617 | new (PR 542 bounds the filter depth, not the value type) | provider/filter_value_type | FAILED (3 types, assertion in rbusValue_Encode) | PASSED |
+| RBUS-TS-8 | provider: `rbusValue_Compare()` reads a byte value over the length of the other one; two byte filters of different lengths give a heap overflow read | CWE-125 | new | provider/filter_bytes_compare | FAILED (65/64 and 4096/1, heap-buffer-overflow in rbusValue_Compare) | PASSED |
+| RBUS-TS-9 | rbus_session_mgr: `rbusValue_GetInt32()` asserts on the type of the session id that the caller of end_of_s chooses | CWE-617 | new | provider/session_end_type | FAILED (string, boolean, none) | PASSED |
+| RBUS-TS-10 | rbus_open(): `fopen("/tmp/.rbus/<pid>_<id>", "w")` follows links and waits on FIFOs; rtrouted accepts a /tmp/.rbus that another user owns | CWE-59, CWE-379 | new (no open or merged PR touches it) | broker/marker_dir | FAILED (root file truncated to 0 bytes, provider hangs in rbus_open, directory stays the user's) | PASSED |
 | RBUS-TS-6 | rtrouted: NULL dereference on a subscribe payload that is not JSON | CWE-476 | known: open PR 542 | broker/subscribe_badjson | FAILED (2 iterations) | PASSED |
 
 Variant hunt:
@@ -28,6 +32,29 @@ Variant hunt:
 - RBUS-TS-3: the other callers of the conversion pass the same buffer;
   the fix also bounds the writes to `RBUS_MAX_NAME_LENGTH`.
 - RBUS-TS-4: duration is checked for negative values in the same commit.
+- RBUS-TS-7: the same assert(false) is in `rbusValue_Decode()`; it is
+  reached only from the cache file, which the fix keeps free of such
+  values. The depth of a filter tree is bounded by open PR 542 (not
+  claimed).
+- RBUS-TS-8: the comparison also runs when a filter is applied to a
+  byte property at publish time (same function, same fix).
+- RBUS-TS-9: `rbusValue_Get<Type>()` asserts the type in every getter.
+  rbusSampleProvider and rbusTestProvider check the type before the
+  call; rbus_session_mgr was the only shipped program found that does
+  not.
+- Table add and remove with template names (`{i}`), nested tables, rows
+  removed twice, and wildcard subscribes with publish on subscribe: not
+  triggered on the vuln build (research rig, not in the suite).
+- rtrouted diagnostics: administrative commands already check the peer
+  UID; discover handlers handle empty route lists.
+- RBUS-TS-10: rbus_close() removes the same name (unlink does not follow
+  the link, no effect on the target). The provider's loadCache() reads
+  the same names with access() to decide whether a listener is alive, so
+  the user who owns the directory can also make dead listeners look
+  alive. The subscription cache /tmp/rbus_subs_<component> is opened
+  with O_NOFOLLOW and an owner check already; a user who makes it first
+  only stops the provider from saving its subscriptions (recorded, not
+  claimed).
 - RBUS-TS-5: both send paths of rtrouted (`SendMessage`, `ForwardMessage`)
   use the new bounded send.
 - header bounds (9 iterations): not triggered on either build; the

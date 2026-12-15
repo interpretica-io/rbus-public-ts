@@ -19,11 +19,19 @@
 | rbus_session_mgr methods (get_curr_s, req_new_s, end_of_s) | any client of the socket, through the broker | root (rbus_session_mgr.service) | none |
 | provider request handlers (get, set, subscribe, tables, methods) | any client of the socket, through the broker | none | none; the `by` and `sender` fields are what the client writes |
 | /tmp/.rbus (marker files of the components) | any local user, if made before rtrouted | root components write there | none |
+| WebPA `RDK.Operate` (parodus2ccsp, webpa_method.c) | the operator cloud (XMiDT) through Parodus | root, through rbusMethod_Invoke | the cloud's WebPA access; no list of allowed methods on the device |
+| WebPA GET of a name that ends with '.' (parodus2ccsp, then rbus_getExt) | the operator cloud | the rbus-native provider that owns the table | the cloud's WebPA access; length is the only check, plus an index map for three Device.WiFi tables |
 | `conf/rbus.service` | the system | root | n/a |
 
 The attacker is a local process with no privileges: an app, a container
 with the socket in reach, or a process taken over through another bug.
 That is the USER agent of the suite (topology.md).
+
+A second attacker is a party with WebPA access in the operator cloud. The
+suite does not run Parodus or parodus2ccsp. It sends the bus request that
+the WebPA path makes (provider/session_end_type, provider/instance_name),
+so the remote reach is from code reading: see findings-intake.md, "Remote
+reach".
 
 ## Threats (STRIDE)
 

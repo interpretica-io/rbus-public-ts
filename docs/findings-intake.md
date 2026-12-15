@@ -62,6 +62,72 @@ Variant hunt:
   "payload length" drop path that blocks when realloc fails is covered by
   open PRs and does not trigger on a 64-bit host with overcommit.
 
+## Remote reach
+
+Read from public code on 2026-12-15 (rdkcentral parodus2ccsp 72da033,
+common-library 5c7a8c7, tr069-protocol-agent 5f8082b, usp-pa-vendor-rdk
+be6914d, webui 9593417, meta-rdk rbus.bb). Not tried on a device.
+
+- RBUS-TS-9 from the cloud. A WebPA SET of the parameter `RDK.Operate`
+  goes to handleMethodInvoke() (webpa_adapter.c:288). The method name is
+  taken as sent (webpa_method.c:372), the `params` JSON becomes an
+  rbusObject with string values for JSON strings (webpa_method.c:388,
+  722), and webpa_rbus.c:164 calls rbusMethod_Invoke(). The payload
+  `{"method":"end_of_s","params":{"sessionid":"x"}}` reaches the
+  assertion. meta-rdk rbus.bb enables rbus_session_mgr.service, and the
+  RDK-B TDK scripts check its PID, so it runs on RDK-B.
+- RBUS-TS-3 from the cloud. A WebPA GET of a name that ends with '.' is
+  a wildcard get (webpa_adapter.c:123), and common-library sends it with
+  rbus_getExt() (ccsp_base_api.c:706). The only checks are the length and
+  an index map that rejects `{i}` for Device.WiFi.Radio, SSID and
+  AccessPoint (webpa_internal.c:758, 788). It reaches rbus-native
+  providers with tables, for example WanManager
+  (`Device.X_RDK_WanManager.Interface.{i}.`). CCSP components are not
+  affected: common-library registers them with rbus_registerObj() and
+  they do not use the provider code of librbus.
+- Blocked: TR-069 (the ACS name must match a namespace a component
+  registered, ccsp_ns_comp_operation.c:529), USP (obuspa
+  path_resolver.c:268 rejects ".."), WebUI (no get of a name from the
+  request that ends with '.').
+- Not reachable from any of the four: RBUS-TS-4, 7, 8 (none of them
+  makes subscriptions with a filter or an interval), RBUS-TS-2 by SET
+  (values are scalars). The `params` of RDK.Operate can hold many
+  sibling keys, so RBUS-TS-2 by a method call is possible if the WebPA
+  message size allows it. Not determined.
+- Recorded, not claimed: common-library keeps its own subscription code
+  and calls rbusFilter_Encode() and rbusFilter_Compare() and multiplies
+  the interval by 1000 in int32 (ccsp_rbus_subscription.c:105, 375,
+  ccsp_rbus_intervalsubscription.c:215). The same defects as RBUS-TS-7, 8
+  and 4 in CCSP components, for local clients.
+
+## Exploitability of RBUS-TS-1
+
+The loop reads `route = treeRoute->route` from the freed rtTreeRoute and
+then calls `route->message_handler` (rtrouted.c:1562, 1576). Between the
+free and the read nothing is allocated (the router's handler only frees,
+and allocates a reply only when the message is a request, and the reply
+takes chunks that were freed after the route). So the value read is what
+the allocator wrote into the freed chunk, not data from the attacker.
+
+- glibc 2.39 (lasirena): safe-linking mangles the pointer. The process
+  dies in strlen() on `route->expression` in rtLog_Debug(), before the
+  call.
+- glibc 2.31 (Ubuntu 20.04 container, the glibc of Yocto dunfell): the
+  call happens. With the tcache bin not full it jumps to the tcache key,
+  a heap address (0x555555564010), and dies because the heap is not
+  executable. With the bin full (aliases on the route) it jumps to 0x21,
+  the size field of the next fastbin chunk. A spray of 0x20 chunks with
+  controlled bytes 8..15 does not change this, because a fastbin pointer
+  points at the chunk header, not at the data.
+- glibc 2.26 to 2.28 (no tcache key): the previous tcache entry is the
+  last item of the route's own topic list, whose second word is a NULL
+  `next`. Read from the code, not run.
+
+Result: a call through a pointer from freed memory in a root process,
+but the target comes from allocator metadata. We found no way to put an
+address of the attacker's choice there, so we rate it as a stop of the
+broker, not as code execution.
+
 Upstream regression check: `rbusTestConsumer -a` against
 `rbusTestProvider` gives 282 PASS, 0 FAIL on both builds (cut by the same
 400 s timeout at the same point).

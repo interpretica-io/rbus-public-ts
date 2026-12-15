@@ -1,0 +1,39 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>Controls: the bus works and the suite speaks its protocol</description>
+    <!-- @page rbus-bus Controls: the bus works and the suite speaks its protocol
+          @objective Known-good controls for the security groups: a get through librbus and through the frames the suite builds, and routing between two clients.
+          @par Requirements: REQ-FUN-1..3
+    -->
+    <author mailto="maxim.menshikov@interpretica.io" />
+    <session track_conf="silent">
+        <run name="wire_get">
+            <script name="wire_get">
+                <objective>Get a parameter with librbus and with a frame built by the suite. @par Requirements: REQ-FUN-1, REQ-FUN-2 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="param">
+                <value>Device.TestProvider.Value.BOOLEAN</value>
+                <value>Device.TestProvider.Value.INT32</value>
+                <value>Device.TestProvider.Value.STRING</value>
+            </arg>
+        </run>
+        <run name="inbox_route">
+            <script name="inbox_route">
+                <objective>Route a frame between two clients, with repeated subscribes. @par Requirements: REQ-FUN-3 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="subscribes">
+                <value>0</value>
+                <value>1</value>
+                <value>3</value>
+            </arg>
+        </run>
+    </session>
+</package>

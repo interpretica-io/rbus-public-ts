@@ -1,0 +1,68 @@
+# rbus-ts
+
+Robustness and security test suite for
+[rdkcentral/rbus](https://github.com/rdkcentral/rbus), the IPC bus of
+RDK-B, built on [Test Environment](https://github.com/interpretica-io/test-environment).
+
+rtrouted, the broker of the bus, runs as root and listens on
+`/tmp/rtrouted`, which any local account can open. The suite drives the
+broker and an rbus provider from an ordinary local account (the USER
+agent) and checks that they keep serving everyone else. Each security test
+runs on the upstream build, the known-bad control, and on a build with the
+fixes.
+
+## Groups
+
+| Group | What it checks |
+|---|---|
+| host-baseline | accounts, account integrity, file permissions and process owners of the agent (tsf-fs and an RPC on `/proc`) |
+| deployment | the install manifest, `conf/rbus.service`, who can reach the broker, a smoke scenario |
+| bus | known-good controls: a get through librbus and through the suite's own frames, routing between two clients |
+| broker | rtrouted under a hostile client: dispatch use after free, bad subscribe JSON, a client that does not read, header limits |
+| provider | rbusTestProvider under a hostile client: sibling release, partial path loop, interval overflow |
+
+## How it reaches rbus
+
+No test runs a script or a CLI. The agent library `agent/rpcs_rbus`
+gives the tests five RPCs:
+
+- `rbus_rt_connect`, `rbus_rt_send`, `rbus_rt_recv`, `rbus_rt_drain`: raw
+  rtMessage frames over the Unix socket, as any local process sends them.
+  The frames and rbusMessage bodies are built on the engine
+  (`rbus-ts/lib/rbus_ts_wire.c`).
+- `rbus_client_get`: `rbus_open()` and `rbus_get()` of the real librbus,
+  loaded with `dlopen()` in a child with a deadline.
+- `rbus_proc_owners`: the UIDs of every process, for the host baseline.
+
+rtrouted and the providers run as `tapi_job` jobs on the IUT agent (root).
+Their ASan reports come through job filters; the function names of the
+stack prove the test reached the defect.
+
+## Builds
+
+```
+harness/build-live.sh <upstream-src> <fixed-src> [out]
+```
+
+builds `rbus-plain`, `rbus-asan`, `rbus-fixed`, `rbus-fixed-asan` under
+`out` (default `$HOME/aob`, exported to the suite as `RBUS_TS_BUILD`).
+
+## Run
+
+```
+git clone https://github.com/interpretica-io/test-environment ../test-environment
+./scripts/run.sh guess --cfg=localhost
+```
+
+`run.sh` checks `conf/trc.xml` and every `package.xml` with
+`scripts/check-ts-xml.py` before TE starts.
+
+## Findings
+
+See `docs/findings-intake.md`. Five new defects (RBUS-TS-1 to 5) and one
+known (RBUS-TS-6, open PR 542) fail on the upstream build and pass on the
+fixed one.
+
+The assessment is in `docs/`: domain, requirements, threat model,
+findings intake, security ideas, decisions, topology, traceability, open
+questions.

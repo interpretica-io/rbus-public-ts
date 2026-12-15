@@ -1,0 +1,45 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>rdkcentral/rbus robustness and security test suite</description>
+    <!-- @page rbus-ts rbus Test Suite
+          @objective Robustness and security suite for rbus, the IPC bus of
+          RDK-B. rtrouted runs as root and any local account can connect
+          to it. The suite drives rtrouted and an rbus provider from an
+          ordinary local account, with the upstream build as the known-bad
+          control and a fixed build next to it.
+          @par Test Groups:
+          - @ref rbus-host-baseline - posture of the agent
+          - @ref rbus-deployment - the bus as installed
+          - @ref rbus-bus - known-good controls
+          - @ref rbus-broker - rtrouted under a hostile client
+          - @ref rbus-provider - a provider under a hostile client
+    -->
+    <author mailto="maxim.menshikov@interpretica.io" />
+    <session track_conf="silent">
+        <prologue>
+            <script name="prologue">
+                <objective>Check the agent topology. @md</objective>
+            </script>
+        </prologue>
+        <epilogue>
+            <script name="epilogue">
+                <objective>Finish the suite. @md</objective>
+            </script>
+        </epilogue>
+        <run>
+            <package name="host-baseline" />
+        </run>
+        <run>
+            <package name="deployment" />
+        </run>
+        <run>
+            <package name="bus" />
+        </run>
+        <run>
+            <package name="broker" />
+        </run>
+        <run>
+            <package name="provider" />
+        </run>
+    </session>
+</package>

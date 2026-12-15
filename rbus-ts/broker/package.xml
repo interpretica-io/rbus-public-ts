@@ -1,0 +1,71 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>rtrouted under a hostile local client</description>
+    <!-- @page rbus-broker rtrouted under a hostile local client
+          @objective Every local account can connect to rtrouted, which runs as root. The tests send it what a client is not supposed to send and check the broker keeps serving everyone. Each test runs on the upstream build (known-bad control) and on the fixed build.
+          @par Requirements: REQ-SEC-1..4
+    -->
+    <author mailto="maxim.menshikov@interpretica.io" />
+    <session track_conf="silent">
+        <run name="dispatch_uaf">
+            <script name="dispatch_uaf">
+                <objective>Subscribe to a topic and unsubscribe with a message to the router topic. @par Requirements: REQ-SEC-1 (RBUS-TS-1) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="topic">
+                <value>_RTROUTED.INBOX.SUBSCRIBE</value>
+                <value>rbus-ts.ordinary.topic</value>
+            </arg>
+        </run>
+        <run name="subscribe_badjson">
+            <script name="subscribe_badjson">
+                <objective>Send a subscribe payload that is not valid JSON. @par Requirements: REQ-SEC-2 (RBUS-TS-6, PR 542) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="payload">
+                <value>not_json</value>
+                <value>truncated</value>
+                <value>missing_topic</value>
+                <value>valid</value>
+            </arg>
+        </run>
+        <run name="slow_reader">
+            <script name="slow_reader">
+                <objective>Subscribe, never read, and make the broker write to the client. @par Requirements: REQ-SEC-3 (RBUS-TS-5) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="messages">
+                <value>200</value>
+            </arg>
+        </run>
+        <run name="header_bounds">
+            <script name="header_bounds">
+                <objective>Send one frame with a header field at or past its limit. @par Requirements: REQ-SEC-4 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="hcase">
+                <value>valid</value>
+                <value>bad_marker</value>
+                <value>bad_version</value>
+                <value>hlen_preamble</value>
+                <value>hlen_max</value>
+                <value>topic_past_header</value>
+                <value>topic_max</value>
+                <value>payload_huge</value>
+                <value>long_topic</value>
+            </arg>
+        </run>
+    </session>
+</package>

@@ -1,0 +1,56 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>An rbus provider under a hostile local client</description>
+    <!-- @page rbus-provider An rbus provider under a hostile local client
+          @objective A provider takes requests from any client of the bus. The tests send rbusTestProvider requests with values at the limits and check it keeps answering. Each test runs on the upstream build (known-bad control) and on the fixed build.
+          @par Requirements: REQ-SEC-5..6, REQ-SEC-9
+    -->
+    <author mailto="maxim.menshikov@interpretica.io" />
+    <session track_conf="silent">
+        <run name="sibling_release">
+            <script name="sibling_release">
+                <objective>Set a value that is an object with many sibling children. @par Requirements: REQ-SEC-5 (RBUS-TS-2) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="children">
+                <value>1000</value>
+                <value>100000</value>
+            </arg>
+        </run>
+        <run name="partial_path_loop">
+            <script name="partial_path_loop">
+                <objective>Get a partial path that holds a literal {i}. @par Requirements: REQ-SEC-6 (RBUS-TS-3) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="query">
+                <value>Device.TestProvider.PartialPath1.{i}..</value>
+                <value>Device.TestProvider.PartialPath1.{i}.</value>
+                <value>Device.TestProvider.PartialPath1.</value>
+            </arg>
+        </run>
+        <run name="interval_overflow">
+            <script name="interval_overflow">
+                <objective>Subscribe with an interval at the limits and count the events. @par Requirements: REQ-SEC-9 (RBUS-TS-4) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="interval">
+                <value>0</value>
+                <value>1</value>
+                <value>4294967</value>
+                <value>4294968</value>
+                <value>536870912</value>
+                <value>2147483647</value>
+                <value>-1</value>
+            </arg>
+        </run>
+    </session>
+</package>

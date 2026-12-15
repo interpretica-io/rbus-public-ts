@@ -1,0 +1,46 @@
+<?xml version="1.0" ?>
+<package version="1.0">
+    <description>The bus as it is installed and started</description>
+    <!-- @page rbus-deployment The bus as it is installed and started
+          @objective The install manifest, the systemd unit, who can reach the broker, and a smoke scenario of the installed bus.
+          @par Requirements: REQ-DEP-1..4
+    -->
+    <author mailto="maxim.menshikov@interpretica.io" />
+    <session track_conf="silent">
+        <run name="install_manifest">
+            <script name="install_manifest">
+                <objective>Check every file of the install manifest with tapi_fs. @par Requirements: REQ-DEP-1 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+        </run>
+        <run name="unit_file">
+            <script name="unit_file">
+                <objective>Audit conf/rbus.service. @par Requirements: REQ-DEP-2, REQ-SEC-8 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+        </run>
+        <run name="broker_socket">
+            <script name="broker_socket">
+                <objective>Record the owner of rtrouted and who may connect to its socket. @par Requirements: REQ-DEP-3, REQ-SEC-7 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+            </arg>
+        </run>
+        <run name="smoke">
+            <script name="smoke">
+                <objective>Start the broker and the sample provider and get a value with librbus. @par Requirements: REQ-DEP-4, REQ-FUN-1 @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+        </run>
+    </session>
+</package>

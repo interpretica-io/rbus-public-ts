@@ -1,0 +1,200 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<trc_db unknown_exp_status="passed_ok">
+  <test name="rbus-ts" type="package">
+    <objective>rdkcentral/rbus robustness and security test suite</objective>
+    <notes />
+    <iter result="PASSED">
+      <notes />
+      <test name="prologue" type="script">
+        <objective>Check the agent topology</objective>
+        <notes /><iter result="PASSED"><notes /></iter>
+      </test>
+      <test name="host-baseline" type="package">
+        <objective>host-baseline</objective>
+        <notes />
+        <iter result="PASSED">
+          <notes />
+          <test name="accounts" type="script">
+            <objective>Audit /etc/passwd and /etc/shadow with tapi_fs_accounts_audit()</objective>
+            <notes />
+            <iter result="PASSED"><notes /></iter>
+          </test>
+          <test name="account_integrity" type="script">
+            <objective>Cross-check the accounts and the owners of the files under the roots</objective>
+            <notes />
+            <iter result="FAILED"><arg name="roots_param">/etc,/usr/bin,/usr/sbin</arg><notes /><results><result value="FAILED"><verdict>fs.owner: /usr/bin</verdict></result></results></iter>
+          </test>
+          <test name="fs_perm" type="script">
+            <objective>Check the permissions of a tree with tapi_fs_perm_check()</objective>
+            <notes />
+            <iter result="FAILED"><arg name="roots_param">/etc,/usr/bin,/usr/sbin</arg><notes /><results><result value="FAILED"><verdict>fs.owner: /usr/bin; fs.setgid: /usr/sbin; fs.setuid: /usr/bin; fs.setuid: /usr/sbin</verdict></result></results></iter>
+          </test>
+          <test name="proc_owners" type="script">
+            <objective>Read the UIDs of every process with the rbus_proc_owners RPC</objective>
+            <notes />
+            <iter result="PASSED"><arg name="allow">sudo,su,pkexec,unix_chkpwd,polkit-agent-he,fusermount3,newgrp</arg><notes /></iter>
+          </test>
+        </iter>
+      </test>
+      <test name="deployment" type="package">
+        <objective>deployment</objective>
+        <notes />
+        <iter result="PASSED">
+          <notes />
+          <test name="install_manifest" type="script">
+            <objective>Check every file of the install manifest with tapi_fs</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><notes /></iter>
+          </test>
+          <test name="unit_file" type="script">
+            <objective>Audit conf/rbus</objective>
+            <notes />
+            <iter result="FAILED"><arg name="build">vuln</arg><notes /><results><result value="FAILED"><verdict>unit.no-hardening: rbus.service; unit.no-restart: rbus.service; unit.root: rbus.service; unit.shell: rbus.service</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">fixed</arg><notes /><results><result value="FAILED"><verdict>unit.no-hardening: rbus.service; unit.no-restart: rbus.service; unit.root: rbus.service; unit.shell: rbus.service</verdict></result></results></iter>
+          </test>
+          <test name="broker_socket" type="script">
+            <objective>Record the owner of rtrouted and who may connect to its socket</objective>
+            <notes />
+            <iter result="FAILED"><arg name="build">vuln</arg><notes /><results><result value="FAILED"><verdict>ipc.no-auth: /tmp/rtrouted; ipc.world-writable: /tmp/rtrouted; proc.root: rtrouted</verdict></result></results></iter>
+          </test>
+          <test name="smoke" type="script">
+            <objective>Start the broker and the sample provider and get a value with librbus</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><notes /></iter>
+          </test>
+        </iter>
+      </test>
+      <test name="bus" type="package">
+        <objective>bus</objective>
+        <notes />
+        <iter result="PASSED">
+          <notes />
+          <test name="wire_get" type="script">
+            <objective>Get a parameter with librbus and with a frame built by the suite</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="param">Device.TestProvider.Value.BOOLEAN</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="param">Device.TestProvider.Value.INT32</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="param">Device.TestProvider.Value.STRING</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="param">Device.TestProvider.Value.BOOLEAN</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="param">Device.TestProvider.Value.INT32</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="param">Device.TestProvider.Value.STRING</arg><notes /></iter>
+          </test>
+          <test name="inbox_route" type="script">
+            <objective>Route a frame between two clients, with repeated subscribes</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="subscribes">0</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="subscribes">1</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="subscribes">3</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="subscribes">0</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="subscribes">1</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="subscribes">3</arg><notes /></iter>
+          </test>
+        </iter>
+      </test>
+      <test name="broker" type="package">
+        <objective>broker</objective>
+        <notes />
+        <iter result="PASSED">
+          <notes />
+          <test name="dispatch_uaf" type="script">
+            <objective>Subscribe to a topic and unsubscribe with a message to the router topic</objective>
+            <notes />
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="topic">_RTROUTED.INBOX.SUBSCRIBE</arg><notes /><results><result value="FAILED"><verdict>rtrouted died after a client unsubscribed from a topic of the router (heap-use-after-free)</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="topic">rbus-ts.ordinary.topic</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="topic">_RTROUTED.INBOX.SUBSCRIBE</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="topic">rbus-ts.ordinary.topic</arg><notes /></iter>
+          </test>
+          <test name="subscribe_badjson" type="script">
+            <objective>Send a subscribe payload that is not valid JSON</objective>
+            <notes />
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="payload">not_json</arg><notes /><results><result value="FAILED"><verdict>rtrouted died on a subscribe payload that is not valid JSON</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="payload">truncated</arg><notes /><results><result value="FAILED"><verdict>rtrouted died on a subscribe payload that is not valid JSON</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="payload">missing_topic</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="payload">valid</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="payload">not_json</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="payload">truncated</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="payload">missing_topic</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="payload">valid</arg><notes /></iter>
+          </test>
+          <test name="slow_reader" type="script">
+            <objective>Subscribe, never read, and make the broker write to the client</objective>
+            <notes />
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="messages">200</arg><notes /><results><result value="FAILED"><verdict>rtrouted stopped serving other clients while one client did not read</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="messages">200</arg><notes /></iter>
+          </test>
+          <test name="header_bounds" type="script">
+            <objective>Send one frame with a header field at or past its limit</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="hcase">valid</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="hcase">bad_marker</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="hcase">bad_version</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="hcase">hlen_preamble</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="hcase">hlen_max</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="hcase">topic_past_header</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="hcase">topic_max</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="hcase">payload_huge</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="hcase">long_topic</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">valid</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">bad_marker</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">bad_version</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">hlen_preamble</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">hlen_max</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">topic_past_header</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">topic_max</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">payload_huge</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">long_topic</arg><notes /></iter>
+          </test>
+        </iter>
+      </test>
+      <test name="provider" type="package">
+        <objective>provider</objective>
+        <notes />
+        <iter result="PASSED">
+          <notes />
+          <test name="sibling_release" type="script">
+            <objective>Set a value that is an object with many sibling children</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="children">1000</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="children">100000</arg><notes /><results><result value="FAILED"><verdict>the provider died releasing an object value with many sibling children (stack-overflow)</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="children">1000</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="children">100000</arg><notes /></iter>
+          </test>
+          <test name="partial_path_loop" type="script">
+            <objective>Get a partial path that holds a literal {i}</objective>
+            <notes />
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="query">Device.TestProvider.PartialPath1.{i}..</arg><notes /><results><result value="FAILED"><verdict>the provider stopped answering after a partial path get with a literal {i}</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="query">Device.TestProvider.PartialPath1.{i}.</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="query">Device.TestProvider.PartialPath1.</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="query">Device.TestProvider.PartialPath1.{i}..</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="query">Device.TestProvider.PartialPath1.{i}.</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="query">Device.TestProvider.PartialPath1.</arg><notes /></iter>
+          </test>
+          <test name="interval_overflow" type="script">
+            <objective>Subscribe with an interval at the limits and count the events</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="interval">0</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="interval">1</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="interval">4294967</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="interval">4294968</arg><notes /><results><result value="FAILED"><verdict>an interval subscription published far faster than its interval allows</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="interval">536870912</arg><notes /><results><result value="FAILED"><verdict>an interval subscription published far faster than its interval allows</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="interval">2147483647</arg><notes /><results><result value="FAILED"><verdict>the provider accepted an interval whose wait overflows</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="interval">-1</arg><notes /><results><result value="FAILED"><verdict>the provider accepted a negative interval</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="interval">0</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="interval">1</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="interval">4294967</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="interval">4294968</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="interval">536870912</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="interval">2147483647</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="interval">-1</arg><notes /></iter>
+          </test>
+        </iter>
+      </test>
+      <test name="epilogue" type="script">
+        <objective>Finish the suite</objective>
+        <notes /><iter result="PASSED"><notes /></iter>
+      </test>
+    </iter>
+  </test>
+</trc_db>

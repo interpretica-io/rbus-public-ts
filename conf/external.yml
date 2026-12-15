@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright (C) 2026 Interpretica Unipessoal Lda
+#
+# External TE repositories (passed to dispatcher.sh with --external).
+# builder.conf binds their libraries with TE_EXT_REPO_USE. tapi_fs builds
+# on tapi_kernel and tapi_devtool: the whole chain is declared.
+repositories:
+  - name: tsf_devtool
+    url: https://github.com/interpretica-io/tsf-devtool.git
+    ref: main
+    libs:
+      - tapi_devtool
+  - name: tsf_kernel
+    url: https://github.com/interpretica-io/tsf-kernel.git
+    ref: main
+    libs:
+      - tapi_kernel
+  - name: tsf_fs
+    url: https://github.com/interpretica-io/tsf-fs.git
+    ref: main
+    libs:
+      - tapi_fs

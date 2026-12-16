@@ -11,6 +11,8 @@
 #   rbus-fixed       the fix branch, no sanitizer
 #   rbus-fixed-asan  the fix branch, ASan + UBSan
 #
+# and rbus-ts-sendfault.so, the fault injection of broker/partial_send.
+#
 # usage: harness/build-live.sh <upstream-src> <fixed-src> [out]
 #   upstream-src  rbus checkout at the revision under test
 #   fixed-src     rbus checkout whose HEAD holds the fixes
@@ -45,6 +47,9 @@ build() {
 }
 
 mkdir -p "$out"
+# fault injection of broker/partial_send (harness/sendfault.c)
+gcc -shared -fPIC -O1 -Wall -o "$out/rbus-ts-sendfault.so" \
+    "$(dirname "$0")/sendfault.c" -ldl
 build "$src_vuln" plain no
 build "$src_vuln" asan yes
 build "$src_fixed" fixed no

@@ -75,13 +75,50 @@ passes on the current one:
   BUILD_FOR_DESKTOP turns MSG_ROUNDTRIP_TIME on, so the builds of the
   suite have it. broker/router_reply_time.
 
-Two gaps are fixed in the code and have no test here, because the suite
-cannot make them happen:
+- 551: a send that failed after part of a message went out did not drop
+  the connection. broker/partial_send, with the fault injection of D-10.
 
-- 551: sendmsg() failing with an error other than EAGAIN after part of a
-  message went out. That needs a fault in the kernel's send path (for
-  example ENOBUFS) at an exact byte. The timeout path, which the suite
-  covers in broker/slow_reader, shuts the connection down the same way.
+The second review of the pull requests added:
+
+- 550: a message to "_RTROUTED.INBOX." went to the router alone and not
+  to a client subscribed below that name. broker/router_topic_prefix.
+- 551: EINTR without end after part of a message kept the router in its
+  send loop past the timeout. broker/partial_send, fault=eintr.
+- 552: rtrouted went on when it could not make /tmp/.rbus. That needs a
+  failing mkdir() of root, which the suite does not make. Unit tests of
+  the markers are in the branch (rbusMarkerTest).
+- 555: unit tests of the limits are in the branch
+  (rbusApiIntervalSubTest.test2). The suite checks the cache in
+  provider/cached_interval.
+- 557: a string or byte filter value longer than the 16-bit length of the
+  cache. provider/filter_shape, shapes *_max and *_long.
+
+One gap is fixed in the code and has no test here:
+
 - 553: the reference count of a list element with NO_ATOMICS, where
   rtAtomic.h falls back to a mutex of each file. No build of the suite
   uses NO_ATOMICS, and a race on a count does not show in a bounded run.
+
+## D-10 Fault injection in the sends of rtrouted
+
+Context: broker/partial_send needs sendmsg() of rtrouted to fail with an
+error other than EAGAIN after part of a message went out. A Unix stream
+socket does not do that on request.
+
+Options: a kernel probe that fails the send (needs a crashable agent and
+does not split one message), a client that resets its socket (the router
+sees the end of the stream in any case, so the fix makes no difference),
+or a library loaded into rtrouted that wraps sendmsg().
+
+Choice: harness/sendfault.c, built by harness/build-live.sh as
+rbus-ts-sendfault.so and loaded with LD_PRELOAD only in the fault
+iterations. With RBUS_TS_SENDFAULT_MIN set, the first message of at least
+that size goes out in part and the next send on that socket fails once
+with ENOBUFS. It writes one line to stderr for each fault, and the test
+reads these lines through a tapi_job filter: a run where no fault
+happened fails with trace.target-not-reached. ASan needs
+verify_asan_link_order=0 for a library before its runtime.
+
+Consequences: the fault is not a real kernel error, but the code path of
+rtrouted after sendmsg() returns is the same. The fault=FALSE iterations
+run the same messages with no library loaded, as the control.

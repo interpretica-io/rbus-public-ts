@@ -71,6 +71,33 @@
                 <value>long_topic</value>
             </arg>
         </run>
+        <run name="partial_send">
+            <script name="partial_send">
+                <objective>Make a send of rtrouted fail in the middle of a message to a subscriber and check that rtrouted drops that connection. @par Requirements: REQ-SEC-18 (rbus#551) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="fault">
+                <value>none</value>
+                <value>enobufs</value>
+                <value>eintr</value>
+            </arg>
+        </run>
+        <run name="router_topic_prefix">
+            <script name="router_topic_prefix">
+                <objective>Subscribe to a topic below a prefix and send a message to the prefix, under _RTROUTED.INBOX. and under a plain name. @par Requirements: REQ-FUN-4 (rbus#550) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="prefix">
+                <value>plain</value>
+                <value>router</value>
+            </arg>
+        </run>
         <run name="router_reply_time">
             <script name="router_reply_time">
                 <objective>Ask rtrouted to add the inbox route, with a reply, and check the dispatch time in the reply. @par Requirements: REQ-OBS-1 (rbus#550) @md</objective>

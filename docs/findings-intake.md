@@ -64,6 +64,14 @@ to 557 found gaps in the first version of the fixes (decisions.md, D-9).
 The suite got tests for those that a run can show. Each one fails on the
 first version of the fixes and is run on the current one:
 
+- rbus#551: a send that failed after part of a message went out left the
+  connection open, so the client read the next message as the rest of
+  this one (`partial_send`, with fault injection). Upstream does not look
+  at partial sends at all and fails the same way.
+- rbus#550, second review: a message to a topic prefix under _RTROUTED
+  went to the router alone (`router_topic_prefix`).
+- rbus#557, second review: a filter value longer than 65535 bytes was
+  accepted and cut in the cache (`filter_shape` *_long).
 - rbus#550: the router's own handler was called without writing the
   dispatch time T3 into the request, so its reply carried none
   (`router_reply_time`). Upstream writes it in the walk of the routes.

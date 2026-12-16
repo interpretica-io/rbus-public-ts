@@ -17,6 +17,13 @@
  * - "unknown_root": the request says it has a filter, and the type of the
  *   root expression is not known. The parser leaves no filter. The
  *   provider must refuse the request, not subscribe with no filter.
+ * - "bytes_max", "string_max": a relation with a value of 65535 bytes, or
+ *   of 65534 characters and the terminator. The cache writes lengths in 16
+ *   bits, so these are the longest values it keeps. Every build must accept
+ *   them and keep the cache (the control of the limit).
+ * - "bytes_long", "string_long": one byte more. The cache would cut the
+ *   length, and the value would come back changed after a restart. The
+ *   provider must refuse the request.
  *
  * For "and" and "not" the test restarts the provider and checks that the
  * cache is still there. The cache keeps a subscription only while the
@@ -57,11 +64,36 @@ relation(te_dbuf *b)
     (void)rbus_ts_value(b, "int32", 1);
 }
 
+/** A relation "filter == <n bytes or n characters>". */
+static void
+relation_long(te_dbuf *b, bool string, size_t n)
+{
+    uint8_t *data = TE_ALLOC(n + 1);
+
+    memset(data, 'A', n);
+    data[n] = '\0';
+    rbus_ts_mp_i32(b, FLT_RELATION);
+    rbus_ts_mp_i32(b, FLT_OP_EQUAL);
+    rbus_ts_mp_str(b, "filter");
+    /* the value decoder reads strings as bin with the NUL inside */
+    rbus_ts_mp_i32(b, string ? RBUS_TS_T_STRING : RBUS_TS_T_BYTES);
+    rbus_ts_mp_bin(b, data, string ? n + 1 : n);
+    free(data);
+}
+
 /** The filter part of the subscribe payload, after "has filter". */
 static void
 filter(te_dbuf *b, const char *shape)
 {
-    if (strcmp(shape, "and") == 0)
+    if (strcmp(shape, "bytes_max") == 0)
+        relation_long(b, false, 65535);
+    else if (strcmp(shape, "bytes_long") == 0)
+        relation_long(b, false, 65536);
+    else if (strcmp(shape, "string_max") == 0)
+        relation_long(b, true, 65534);
+    else if (strcmp(shape, "string_long") == 0)
+        relation_long(b, true, 65535);
+    else if (strcmp(shape, "and") == 0)
     {
         rbus_ts_mp_i32(b, FLT_LOGIC);
         rbus_ts_mp_i32(b, FLT_OP_AND);
@@ -103,11 +135,13 @@ main(int argc, char **argv)
     char            marker[128] = "";
     int64_t         status = -1;
     bool            known;
+    bool            too_long;
 
     TEST_START;
     TEST_GET_STRING_PARAM(build);
     TEST_GET_STRING_PARAM(shape);
-    known = strcmp(shape, "unknown_root") != 0;
+    too_long = strstr(shape, "_long") != NULL;
+    known = strcmp(shape, "unknown_root") != 0 && !too_long;
 
     TEST_STEP("Start rtrouted and rbusTestProvider (%s) as root", build);
     CHECK_RC(rbus_ts_ctx_init(&ctx, build));
@@ -142,12 +176,15 @@ main(int argc, char **argv)
     if (!known)
     {
         TEST_ARTIFACT("shape %s: status %lld", shape, (long long)status);
+        if (status == RBUS_TS_E_SUCCESS && too_long)
+            TEST_VERDICT("the provider took a filter value too long for its "
+                         "subscription cache");
         if (status == RBUS_TS_E_SUCCESS)
             TEST_VERDICT("the provider took a filter it could not parse as "
                          "no filter");
         if (status != RBUS_TS_E_INVALID_INPUT)
-            TEST_VERDICT("the provider refused a filter it could not parse "
-                         "with an error other than invalid input");
+            TEST_VERDICT("the provider refused a filter with an error other "
+                         "than invalid input");
         TEST_SUCCESS;
     }
 

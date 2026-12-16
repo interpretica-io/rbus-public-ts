@@ -150,6 +150,24 @@
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">payload_huge</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">long_topic</arg><notes /></iter>
           </test>
+          <test name="partial_send" type="script">
+            <objective>Make a send of rtrouted fail in the middle of a message to a subscriber and check that rtrouted drops that connection</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="fault">none</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="fault">enobufs</arg><notes /><results><result value="FAILED"><verdict>rtrouted kept a client after it sent only part of a message to it</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="fault">eintr</arg><notes /><results><result value="FAILED"><verdict>rtrouted kept a client after it sent only part of a message to it</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="fault">none</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="fault">enobufs</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="fault">eintr</arg><notes /></iter>
+          </test>
+          <test name="router_topic_prefix" type="script">
+            <objective>Subscribe to a topic below a prefix and send a message to the prefix, under _RTROUTED.INBOX. and under a plain name</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="prefix">plain</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="prefix">router</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="prefix">plain</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="prefix">router</arg><notes /></iter>
+          </test>
           <test name="router_reply_time" type="script">
             <objective>Ask rtrouted to add the inbox route, with a reply, and check the dispatch time in the reply</objective>
             <notes />
@@ -209,9 +227,17 @@
             <iter result="PASSED"><arg name="build">vuln</arg><arg name="shape">and</arg><notes /></iter>
             <iter result="FAILED"><arg name="build">vuln</arg><arg name="shape">not</arg><notes /><results><result value="FAILED"><verdict>the provider threw its subscription cache away after a restart because of a filter of shape not</verdict></result></results></iter>
             <iter result="FAILED"><arg name="build">vuln</arg><arg name="shape">unknown_root</arg><notes /><results><result value="FAILED"><verdict>the provider took a filter it could not parse as no filter</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="shape">bytes_max</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="shape">bytes_long</arg><notes /><results><result value="FAILED"><verdict>the provider took a filter value too long for its subscription cache</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="shape">string_max</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="shape">string_long</arg><notes /><results><result value="FAILED"><verdict>the provider took a filter value too long for its subscription cache</verdict></result></results></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="shape">and</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="shape">not</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="shape">unknown_root</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="shape">bytes_max</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="shape">bytes_long</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="shape">string_max</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="shape">string_long</arg><notes /></iter>
           </test>
           <test name="interval_overflow" type="script">
             <objective>Subscribe with an interval at the limits and count the events</objective>

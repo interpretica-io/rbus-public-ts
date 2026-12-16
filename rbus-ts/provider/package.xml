@@ -77,6 +77,10 @@
                 <value>and</value>
                 <value>not</value>
                 <value>unknown_root</value>
+                <value>bytes_max</value>
+                <value>bytes_long</value>
+                <value>string_max</value>
+                <value>string_long</value>
             </arg>
         </run>
         <run name="filter_value_type">

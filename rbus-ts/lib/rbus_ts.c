@@ -31,7 +31,9 @@
  * report at exit (the tests stop the processes with a signal). */
 static const char *san_env =
     "ASAN_OPTIONS=detect_leaks=0:abort_on_error=0:print_cmdline=1:"
-    "handle_segv=1:detect_stack_use_after_return=0";
+    "handle_segv=1:detect_stack_use_after_return=0:"
+    /* harness/sendfault.c comes before the ASan runtime in LD_PRELOAD */
+    "verify_asan_link_order=0";
 
 static te_errno
 role_agent(const char *role, char *ta, size_t size)
@@ -160,10 +162,10 @@ rbus_ts_path(const rbus_ts_ctx *ctx, const char *rel, char *buf, size_t size)
 
 static te_errno
 proc_start(rbus_ts_ctx *ctx, rbus_ts_proc *proc, const char *prog,
-           const char **args)
+           const char **args, const char *const *extra_env)
 {
     static char  ld[300];
-    const char  *env[3];
+    const char  *env[6];
     const char  *argv[8];
     char         path[300];
     size_t       n = 0;
@@ -174,7 +176,11 @@ proc_start(rbus_ts_ctx *ctx, rbus_ts_proc *proc, const char *prog,
     te_snprintf(ld, sizeof(ld), "LD_LIBRARY_PATH=%s/lib", ctx->prefix);
     env[0] = ld;
     env[1] = san_env;
-    env[2] = NULL;
+    for (n = 0; extra_env != NULL && n < TE_ARRAY_LEN(env) - 3 &&
+                extra_env[n] != NULL; n++)
+        env[2 + n] = extra_env[n];
+    env[2 + n] = NULL;
+    n = 0;
 
     argv[n++] = path;
     for (; args != NULL && *args != NULL && n < TE_ARRAY_LEN(argv) - 1; args++)
@@ -206,7 +212,10 @@ proc_start(rbus_ts_ctx *ctx, rbus_ts_proc *proc, const char *prog,
                 {.use_stderr = true, .filter_name = "assert", .readable = true,
                  .log_level = TE_LL_ERROR,
                  .re = ": ([A-Za-z_][A-Za-z_0-9]*): Assertion `",
-                 .extract = 1, .filter_var = &proc->assertion}),
+                 .extract = 1, .filter_var = &proc->assertion},
+                {.use_stderr = true, .filter_name = "fault", .readable = true,
+                 .log_level = TE_LL_RING, .re = "rbus-ts-sendfault: (.*)",
+                 .extract = 1, .filter_var = &proc->fault}),
         });
     if (rc != 0)
     {
@@ -217,6 +226,24 @@ proc_start(rbus_ts_ctx *ctx, rbus_ts_proc *proc, const char *prog,
     if (rc != 0)
         ERROR("cannot start %s: %r", prog, rc);
     return rc;
+}
+
+void
+rbus_ts_proc_faults(rbus_ts_proc *proc, int timeout_ms, te_string *out)
+{
+    tapi_job_buffer_t buf = TAPI_JOB_BUFFER_INIT;
+
+    if (proc->job == NULL)
+        return;
+    while (tapi_job_receive(TAPI_JOB_CHANNEL_SET(proc->fault), timeout_ms,
+                            &buf) == 0)
+    {
+        if (buf.data.len > 0)
+            te_string_append(out, "%s\n", buf.data.ptr);
+        te_string_reset(&buf.data);
+        timeout_ms = 200;
+    }
+    te_string_free(&buf.data);
 }
 
 te_errno
@@ -232,7 +259,7 @@ rbus_ts_broker_start(rbus_ts_ctx *ctx)
     RPC_AWAIT_ERROR(ctx->iut);
     rpc_unlink(ctx->iut, RBUS_TS_SOCK ".pid");
 
-    rc = proc_start(ctx, &ctx->broker, "rtrouted", args);
+    rc = proc_start(ctx, &ctx->broker, "rtrouted", args, ctx->broker_env);
     if (rc != 0)
         return rc;
 
@@ -265,7 +292,7 @@ rbus_ts_provider_start(rbus_ts_ctx *ctx, const char *prog,
     int             waited;
     te_errno        rc;
 
-    rc = proc_start(ctx, &ctx->provider, prog, NULL);
+    rc = proc_start(ctx, &ctx->provider, prog, NULL, NULL);
     if (rc != 0)
         return rc;
 
@@ -377,7 +404,7 @@ rbus_ts_method_provider_start(rbus_ts_ctx *ctx, const char *prog,
     int            waited;
     te_errno       rc;
 
-    rc = proc_start(ctx, &ctx->provider, prog, NULL);
+    rc = proc_start(ctx, &ctx->provider, prog, NULL, NULL);
     if (rc != 0)
         return rc;
 

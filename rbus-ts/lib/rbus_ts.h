@@ -70,6 +70,7 @@ typedef struct rbus_ts_proc {
     tapi_job_channel_t *san;        /**< sanitizer report lines */
     tapi_job_channel_t *frame;      /**< function names of stack frames */
     tapi_job_channel_t *assertion;  /**< function of a failed assert() */
+    tapi_job_channel_t *fault;      /**< lines of harness/sendfault.c */
     char                name[64];
 } rbus_ts_proc;
 
@@ -94,6 +95,8 @@ typedef struct rbus_ts_ctx {
     char                src[256];       /**< source tree of the bus */
     rbus_ts_proc        broker;
     rbus_ts_proc        provider;
+    /** More environment of the broker, e.g. "LD_PRELOAD=...", NULL-ended */
+    const char         *broker_env[4];
 } rbus_ts_ctx;
 
 /**
@@ -107,6 +110,16 @@ typedef struct rbus_ts_ctx {
  * @param build "vuln" (the upstream code) or "fixed" (with the fixes).
  */
 extern te_errno rbus_ts_ctx_init(rbus_ts_ctx *ctx, const char *build);
+
+/**
+ * Read the lines that harness/sendfault.c wrote in a process.
+ *
+ * @param proc          The process.
+ * @param timeout_ms    How long to wait for the first line.
+ * @param out           The lines, one per line.
+ */
+extern void rbus_ts_proc_faults(rbus_ts_proc *proc, int timeout_ms,
+                                te_string *out);
 
 /** Stop the processes the test started and release the context. */
 extern void rbus_ts_ctx_fini(rbus_ts_ctx *ctx);

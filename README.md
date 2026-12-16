@@ -18,8 +18,8 @@ fixes.
 | host-baseline | accounts, account integrity, file permissions and process owners of the agent (tsf-fs and an RPC on `/proc`) |
 | deployment | the install manifest, `conf/rbus.service`, who can reach the broker, a smoke scenario |
 | bus | known-good controls: a get through librbus and through the suite's own frames, routing between two clients |
-| broker | rtrouted under a hostile client: dispatch use after free, the dispatch time in a reply of the router, bad subscribe JSON, a client that does not read, header limits, a /tmp/.rbus made by the user or a link to one |
-| provider | rbusTestProvider and rbus_session_mgr under a hostile client: sibling release, partial path loop, interval overflow, an interval restored from the subscription cache, filter value types, NOT and unknown filters in the cache, byte filter comparison, session id types |
+| broker | rtrouted under a hostile client: dispatch use after free, the dispatch time in a reply of the router, a message to a topic prefix under _RTROUTED, bad subscribe JSON, a client that does not read, a send that fails in the middle of a message, header limits, a /tmp/.rbus made by the user or a link to one |
+| provider | rbusTestProvider and rbus_session_mgr under a hostile client: sibling release, partial path loop, interval overflow, an interval restored from the subscription cache, filter value types, NOT and unknown filters and values too long for the cache, byte filter comparison, session id types |
 
 ## How it reaches rbus
 
@@ -38,6 +38,9 @@ gives the tests these RPCs:
   cache, with `O_NOFOLLOW`, as the user or as root.
 
 rtrouted and the providers run as `tapi_job` jobs on the IUT agent (root).
+`broker/partial_send` loads `harness/sendfault.c` into rtrouted with
+`LD_PRELOAD` to make a send fail in the middle of a message (decision
+D-10).
 Their ASan reports come through job filters; the function names of the
 stack prove the test reached the defect.
 
@@ -47,7 +50,8 @@ stack prove the test reached the defect.
 harness/build-live.sh <upstream-src> <fixed-src> [out]
 ```
 
-builds `rbus-plain`, `rbus-asan`, `rbus-fixed`, `rbus-fixed-asan` under
+builds `rbus-plain`, `rbus-asan`, `rbus-fixed`, `rbus-fixed-asan` and
+`rbus-ts-sendfault.so` under
 `out` (default `$HOME/aob`, exported to the suite as `RBUS_TS_BUILD`).
 
 `<upstream-src>` is rdkcentral/rbus `develop` at 4c66b06. `<fixed-src>` is

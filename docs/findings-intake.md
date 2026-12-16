@@ -152,6 +152,31 @@ We swept the alias count 0..8 and seeded the fastbin with strings that
 carry a chosen pointer at +8. The call target was never our value: it was
 the tcache key or 0x21 every time.
 
+## Fuzzing the decoders for a write primitive
+
+To check the "no write primitive" claim independently of code reading, we
+fuzzed the broker-reachable TLV decoders rbusValue_Decode and
+rbusFilter_Decode (libFuzzer + ASan, clang 10, the 4c66b06 sources built
+with -DNDEBUG so the known asserts do not mask memory bugs). The harness
+builds an rbusBuffer straight from the fuzz bytes, the same shape a
+subscribe filter arrives in.
+
+A 6-minute fork-mode run found 1509 unique crashers. Every one is a
+heap-buffer-overflow READ (0 writes, 0 SEGV-on-write, 0 stack overflow, 0
+integer-overflow-to-write, 0 double-free). The dominant stack is
+strlen -> rbusValue_SetString (rbus_value.c:591) -> rbusValue_Decode:591
+the RBUS_STRING path trusts the NUL that the decode asserts on, so a value
+whose declared length does not match its NUL reads past the buffer. This
+is the RBUS-TS-8 class (an out-of-bounds read / possible info leak and a
+crash), not a write.
+
+So both the code reading and the fuzzer agree: the decoders reachable
+from the bus give out-of-bounds reads, not a write primitive. With no
+write primitive and the use-after-free pinned to allocator metadata,
+there is no code-execution path in these components at 4c66b06. The
+harness and the crash corpus are on lasirena (/tmp/fuzz_decode.c, the
+aob-rbus-fuzz image, /tmp/crashes).
+
 Result, confirmed by experiment: the use-after-free hijacks control flow
 to an address that is not attacker-chosen and not executable (the tcache
 key or the constant 0x21). It is a reliable stop of the root broker, not

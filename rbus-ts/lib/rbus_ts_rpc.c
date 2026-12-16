@@ -80,7 +80,8 @@ rpc_rbus_rt_recv(rcf_rpc_server *rpcs, int fd, int timeout_ms,
     memset(&in, 0, sizeof(in));
     memset(&out, 0, sizeof(out));
     te_dbuf_reset(&msg->payload);
-    msg->got = msg->closed = msg->bad_frame = false;
+    msg->got = msg->closed = msg->bad_frame = msg->has_times = false;
+    msg->t3 = 0;
     in.fd = fd;
     in.timeout_ms = timeout_ms;
     in.want_topic = (char *)(want_topic != NULL ? want_topic : "");
@@ -102,6 +103,8 @@ rpc_rbus_rt_recv(rcf_rpc_server *rpcs, int fd, int timeout_ms,
     msg->seq = out.seq;
     msg->flags = out.flags;
     msg->control = out.control;
+    msg->has_times = out.has_times;
+    msg->t3 = out.t3;
     te_strlcpy(msg->topic, out.topic != NULL ? out.topic : "",
                sizeof(msg->topic));
     te_strlcpy(msg->reply, out.reply != NULL ? out.reply : "",

@@ -70,12 +70,14 @@ passes on the current one:
 - 554 and 556 asked for upstream unit tests. They are in the branches
   (rbus_gtest.bin), and the suite already covers both defects.
 
-Three gaps are fixed in the code and have no test here, because the
-suite cannot make them happen:
+- 550: the call of the router's own handler did not write the dispatch
+  time T3, which a build with MSG_ROUNDTRIP_TIME returns in the reply.
+  BUILD_FOR_DESKTOP turns MSG_ROUNDTRIP_TIME on, so the builds of the
+  suite have it. broker/router_reply_time.
 
-- 550: the dispatch time T3 of a request to the router's own handler.
-  It is only built with MSG_ROUNDTRIP_TIME, which the RDK builds and the
-  builds of the suite leave off.
+Two gaps are fixed in the code and have no test here, because the suite
+cannot make them happen:
+
 - 551: sendmsg() failing with an error other than EAGAIN after part of a
   message went out. That needs a fault in the kernel's send path (for
   example ENOBUFS) at an exact byte. The timeout path, which the suite

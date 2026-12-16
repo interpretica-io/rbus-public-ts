@@ -17,6 +17,7 @@
 | REQ-SEC-15 | broker/marker_dir |
 | REQ-SEC-16 | provider/cached_interval |
 | REQ-SEC-17 | provider/filter_shape |
+| REQ-OBS-1 | broker/router_reply_time |
 | REQ-FUN-1 | bus/wire_get, deployment/smoke |
 | REQ-FUN-2 | bus/wire_get |
 | REQ-FUN-3 | bus/inbox_route |

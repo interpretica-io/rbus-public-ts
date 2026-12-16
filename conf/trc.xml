@@ -150,6 +150,12 @@
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">payload_huge</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="hcase">long_topic</arg><notes /></iter>
           </test>
+          <test name="router_reply_time" type="script">
+            <objective>Ask rtrouted to add the inbox route, with a reply, and check the dispatch time in the reply</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><notes /></iter>
+          </test>
           <test name="marker_dir" type="script">
             <objective>Let the local user make /tmp/</objective>
             <notes />

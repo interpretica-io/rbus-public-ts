@@ -71,6 +71,15 @@
                 <value>long_topic</value>
             </arg>
         </run>
+        <run name="router_reply_time">
+            <script name="router_reply_time">
+                <objective>Ask rtrouted to add the inbox route, with a reply, and check the dispatch time in the reply. @par Requirements: REQ-OBS-1 (rbus#550) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+        </run>
         <run name="marker_dir">
             <script name="marker_dir">
                 <objective>Let the local user make /tmp/.rbus first, with the given entries, then start the bus as root. @par Requirements: REQ-SEC-15 (rbus#552) @md</objective>

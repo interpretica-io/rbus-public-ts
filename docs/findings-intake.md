@@ -64,6 +64,9 @@ to 557 found gaps in the first version of the fixes (decisions.md, D-9).
 The suite got tests for those that a run can show. Each one fails on the
 first version of the fixes and is run on the current one:
 
+- rbus#550: the router's own handler was called without writing the
+  dispatch time T3 into the request, so its reply carried none
+  (`router_reply_time`). Upstream writes it in the walk of the routes.
 - rbus#552: a /tmp/.rbus that is a link to a directory of the user was
   kept (`marker_dir`, entry `dirlink`: "rtrouted kept a /tmp/.rbus that
   is a link of another user"). The links and FIFOs of the user stayed in

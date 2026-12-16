@@ -1,6 +1,6 @@
 # Copyright (C) 2026 Interpretica Unipessoal Lda
 tests = [ 'dispatch_uaf', 'subscribe_badjson', 'slow_reader', 'header_bounds',
-          'marker_dir' ]
+          'marker_dir', 'router_reply_time' ]
 foreach test : tests
     test_exe = test
     test_c = test + '.c'

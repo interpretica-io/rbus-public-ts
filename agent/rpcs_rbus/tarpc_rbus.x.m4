@@ -62,6 +62,8 @@ struct tarpc_rbus_rt_recv_out {
     tarpc_uint      flags;
     tarpc_uint      control;
     tarpc_uint      skipped;    /* frames on other topics */
+    tarpc_bool      has_times;  /* the header has the MSG_ROUNDTRIP_TIME block */
+    uint64_t        t3;         /* T3, the time the router dispatched it */
     string          topic<>;
     string          reply<>;
     uint8_t         payload<>;

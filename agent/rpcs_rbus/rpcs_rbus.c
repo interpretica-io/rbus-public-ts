@@ -138,6 +138,8 @@ typedef struct rt_frame {
     char    *reply;
     uint8_t *payload;
     uint32_t payload_len;
+    bool     has_times;     /* the MSG_ROUNDTRIP_TIME block T1..T5 */
+    uint64_t times[5];
 } rt_frame;
 
 static void
@@ -213,6 +215,17 @@ rt_read_frame(int fd, const struct timespec *deadline, rt_frame *f)
     {
         rc = -1;
         goto out;
+    }
+    off += rlen;
+    /* builds with MSG_ROUNDTRIP_TIME put five big-endian uint64 here */
+    if ((size_t)hlen - off - 2 >= 5 * 8)
+    {
+        int i;
+
+        f->has_times = true;
+        for (i = 0; i < 5; i++)
+            f->times[i] = ((uint64_t)be32(hdr + off + 8 * i) << 32) |
+                          be32(hdr + off + 8 * i + 4);
     }
     if (f->payload_len > RT_MAX_PAYLOAD)
         goto out;
@@ -358,6 +371,8 @@ rbus_rt_recv(int fd, int timeout_ms, const char *want_topic,
     out->seq = f.seq;
     out->flags = f.flags;
     out->control = f.control;
+    out->has_times = f.has_times;
+    out->t3 = f.times[2];
     out->topic = f.topic;
     out->reply = f.reply;
     out->payload.payload_val = f.payload;

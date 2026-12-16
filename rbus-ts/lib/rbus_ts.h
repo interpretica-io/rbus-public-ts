@@ -211,6 +211,8 @@ typedef struct rbus_ts_msg {
     uint32_t seq;
     uint32_t flags;
     uint32_t control;
+    bool     has_times;     /**< header has T1..T5 (MSG_ROUNDTRIP_TIME) */
+    uint64_t t3;            /**< T3: when the router dispatched the request */
     char     topic[256];
     char     reply[256];
     te_dbuf  payload;

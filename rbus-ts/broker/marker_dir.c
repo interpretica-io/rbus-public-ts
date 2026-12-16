@@ -14,6 +14,11 @@
  * link) that the user does not own, and no entry of the user is left in
  * it.
  *
+ * With "late_dirlink" rtrouted has made /tmp/.rbus, and then the user puts
+ * a link to an empty directory of the user at its name, as on a host where
+ * the broker runs elsewhere and no local rtrouted makes /tmp/.rbus. The
+ * provider must not make its marker in the directory of the user.
+ *
  * With "rootlink" root itself made /tmp/.rbus and left links that point
  * nowhere at the marker names (as an earlier, unsafe /tmp/.rbus that the
  * broker moved aside could not, but a crash or an old version can). The
@@ -53,10 +58,12 @@ main(int argc, char **argv)
     rbus_ts_dir     scan;
     te_errno        start_rc;
     bool            prepared = false;
+    bool            late;
 
     TEST_START;
     TEST_GET_STRING_PARAM(build);
     TEST_GET_STRING_PARAM(entry);
+    late = strcmp(entry, "late_dirlink") == 0;
 
     CHECK_RC(rbus_ts_ctx_init(&ctx, build));
 
@@ -74,6 +81,14 @@ main(int argc, char **argv)
         rpc_unlink(ctx.iut, NOWHERE);
         CHECK_RC(rpc_rbus_plant(ctx.iut, MARKER_DIR, NOWHERE, PLANT_COUNT,
                                 false, &plant));
+    }
+    else if (late)
+    {
+        TEST_STEP("As the local user, make the empty directory %s",
+                  USER_DIR);
+        CHECK_RC(rpc_rbus_rm_tree(ctx.iut, USER_DIR));
+        CHECK_RC(rpc_rbus_plant(ctx.user, USER_DIR, CANARY, 0, false,
+                                &plant));
     }
     else if (strcmp(entry, "dirlink") == 0)
     {
@@ -98,8 +113,34 @@ main(int argc, char **argv)
 
     TEST_STEP("Start rtrouted and rbusTestProvider (%s) as root", build);
     CHECK_RC(rbus_ts_broker_start(&ctx));
+    if (late)
+    {
+        TEST_SUBSTEP("Replace %s with a link of the local user to %s",
+                     MARKER_DIR, USER_DIR);
+        CHECK_RC(rpc_rbus_rm_tree(ctx.iut, MARKER_DIR));
+        rpc_symlink(ctx.user, USER_DIR, MARKER_DIR);
+    }
     start_rc = rbus_ts_provider_start(&ctx, "rbusTestProvider",
                                       RBUS_TS_PARAM_BOOL);
+
+    if (late)
+    {
+        rbus_ts_dir user_scan;
+
+        TEST_STEP("Check that the provider made no file in %s", USER_DIR);
+        CHECK_RC(rpc_rbus_dir_scan(ctx.iut, USER_DIR, plant.dir_uid,
+                                   &user_scan));
+        TEST_ARTIFACT("entries %s: provider %s, %s holds %d files, %d links",
+                      entry, start_rc == 0 ? "registered" : "did not register",
+                      USER_DIR, user_scan.regular, user_scan.links);
+        if (start_rc != 0)
+            TEST_VERDICT("the provider did not register when /tmp/.rbus is "
+                         "a link");
+        if (user_scan.regular > 0)
+            TEST_VERDICT("a root rbus component made its marker in the "
+                         "directory that a link at /tmp/.rbus points to");
+        TEST_SUCCESS;
+    }
 
     TEST_STEP("Check the file, the provider and the directory");
     CHECK_RC(rpc_rbus_path_stat(ctx.iut, CANARY, &canary));

@@ -120,6 +120,7 @@
                 <value>link</value>
                 <value>fifo</value>
                 <value>dirlink</value>
+                <value>late_dirlink</value>
                 <value>rootlink</value>
             </arg>
         </run>

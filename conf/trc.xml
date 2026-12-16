@@ -181,11 +181,13 @@
             <iter result="FAILED"><arg name="build">vuln</arg><arg name="entry">link</arg><notes /><results><result value="FAILED"><verdict>a root rbus component truncated a file through a link in a /tmp/.rbus that another user owns</verdict></result></results></iter>
             <iter result="FAILED"><arg name="build">vuln</arg><arg name="entry">fifo</arg><notes /><results><result value="FAILED"><verdict>a root rbus component hung on a FIFO in a /tmp/.rbus that another user owns</verdict></result></results></iter>
             <iter result="FAILED"><arg name="build">vuln</arg><arg name="entry">dirlink</arg><notes /><results><result value="FAILED"><verdict>a root rbus component truncated a file through a link in a /tmp/.rbus that another user owns</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="entry">late_dirlink</arg><notes /><results><result value="FAILED"><verdict>a root rbus component made its marker in the directory that a link at /tmp/.rbus points to</verdict></result></results></iter>
             <iter result="FAILED"><arg name="build">vuln</arg><arg name="entry">rootlink</arg><notes /><results><result value="FAILED"><verdict>a root rbus component created a file through a link at its marker name</verdict></result></results></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="entry">none</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="entry">link</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="entry">fifo</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="entry">dirlink</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="entry">late_dirlink</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="entry">rootlink</arg><notes /></iter>
           </test>
         </iter>

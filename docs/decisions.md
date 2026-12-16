@@ -84,6 +84,8 @@ The second review of the pull requests added:
   to a client subscribed below that name. broker/router_topic_prefix.
 - 551: EINTR without end after part of a message kept the router in its
   send loop past the timeout. broker/partial_send, fault=eintr.
+- 552: a client followed a link at /tmp/.rbus itself, as on a host with
+  no local rtrouted. broker/marker_dir, entry=late_dirlink.
 - 552: rtrouted went on when it could not make /tmp/.rbus. That needs a
   failing mkdir() of root, which the suite does not make. Unit tests of
   the markers are in the branch (rbusMarkerTest).

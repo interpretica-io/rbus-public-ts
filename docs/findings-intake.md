@@ -123,10 +123,40 @@ the allocator wrote into the freed chunk, not data from the attacker.
   last item of the route's own topic list, whose second word is a NULL
   `next`. Read from the code, not run.
 
-Result: a call through a pointer from freed memory in a root process,
-but the target comes from allocator metadata. We found no way to put an
-address of the attacker's choice there, so we rate it as a stop of the
-broker, not as code execution.
+The dereference is call *( *(treeRoute+0) + 8 ). We checked every case
+on glibc 2.31 (the glibc of Yocto dunfell, which RDK-B uses):
+
+- treeRoute in tcache: treeRoute+0 is the tcache next, a mem pointer to
+  another freed chunk, and *(next+8) is the tcache key (the address of
+  tcache_perthread_struct). PC is a fixed heap address.
+- treeRoute in fastbin (we filled the tcache with aliases on the route,
+  so its topicList frees overflow): glibc keeps chunk pointers (mem-0x10)
+  in the fastbins, so *(fd+8) reads the chunk size field, 0x21. PC=0x21.
+
+Neither is attacker content. For the call target to be our data, the
+dangling 16-byte chunk itself has to be reclaimed with our bytes, in the
+window between its free and the read one loop iteration later. That is
+not possible here:
+
+- a non-control message is not parsed as JSON by the broker, so it does
+  not allocate from our bytes;
+- the response path (rtMessage_Create) does allocate, but rtMessage_Release
+  frees it before the read, and the input message's own key strings are
+  freed on top of the dangling chunk first, so _rtMessage never lands on
+  it;
+- the last 0x20 chunk freed before treeRoute is always an internal rbus
+  chunk (the subscription or a list item), whose +8 holds allocator or
+  list metadata, not our bytes.
+
+We swept the alias count 0..8 and seeded the fastbin with strings that
+carry a chosen pointer at +8. The call target was never our value: it was
+the tcache key or 0x21 every time.
+
+Result, confirmed by experiment: the use-after-free hijacks control flow
+to an address that is not attacker-chosen and not executable (the tcache
+key or the constant 0x21). It is a reliable stop of the root broker, not
+code execution. We did not test musl or uClibc, where the dereference
+would read different allocator metadata; RDK-B ships glibc.
 
 Upstream regression check: `rbusTestConsumer -a` against
 `rbusTestProvider` gives 282 PASS, 0 FAIL on both builds (cut by the same

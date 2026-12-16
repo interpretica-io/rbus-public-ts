@@ -268,6 +268,24 @@ typedef struct rbus_ts_stat {
     uint64_t size;
 } rbus_ts_stat;
 
+/** What rbus_dir_scan() found in a directory. */
+typedef struct rbus_ts_dir {
+    bool exists;        /**< a directory, not a link to one */
+    int  regular;
+    int  links;
+    int  fifos;
+    int  other;
+    int  of_uid;        /**< entries of the uid asked for */
+} rbus_ts_dir;
+
+/** RPC: count the entries of a directory by type, and those @p uid owns. */
+extern te_errno rpc_rbus_dir_scan(rcf_rpc_server *rpcs, const char *path,
+                                  uint32_t uid, rbus_ts_dir *res);
+
+/** RPC: remove every entry of @p dir whose name starts with @p prefix. */
+extern te_errno rpc_rbus_rm_prefix(rcf_rpc_server *rpcs, const char *dir,
+                                   const char *prefix, int *removed);
+
 /** RPC: lstat() of a path on the agent. */
 extern te_errno rpc_rbus_path_stat(rcf_rpc_server *rpcs, const char *path,
                                    rbus_ts_stat *st);

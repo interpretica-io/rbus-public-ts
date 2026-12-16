@@ -294,3 +294,54 @@ rpc_rbus_rm_tree(rcf_rpc_server *rpcs, const char *path)
     TAPI_RPC_LOG(rpcs, rbus_rm_tree, "%s", "%r", path, out.retval);
     RETVAL_TE_ERRNO(rbus_rm_tree, out.retval);
 }
+
+te_errno
+rpc_rbus_dir_scan(rcf_rpc_server *rpcs, const char *path, uint32_t uid,
+                  rbus_ts_dir *res)
+{
+    tarpc_rbus_dir_scan_in  in;
+    tarpc_rbus_dir_scan_out out;
+
+    memset(&in, 0, sizeof(in));
+    memset(&out, 0, sizeof(out));
+    memset(res, 0, sizeof(*res));
+    in.path = (char *)path;
+    in.uid = uid;
+
+    rcf_rpc_call(rpcs, "rbus_dir_scan", &in, &out);
+    CHECK_RETVAL_VAR_ERR_COND(rbus_dir_scan, out.retval, false,
+                              TE_RC(TE_TAPI, TE_ECORRUPTED), false);
+    TAPI_RPC_LOG(rpcs, rbus_dir_scan, "%s, uid %u",
+                 "%r exists=%d regular=%d links=%d fifos=%d other=%d "
+                 "of_uid=%d", path, uid, out.retval, out.exists, out.regular,
+                 out.links, out.fifos, out.other, out.of_uid);
+    res->exists = out.exists;
+    res->regular = out.regular;
+    res->links = out.links;
+    res->fifos = out.fifos;
+    res->other = out.other;
+    res->of_uid = out.of_uid;
+    RETVAL_TE_ERRNO(rbus_dir_scan, out.retval);
+}
+
+te_errno
+rpc_rbus_rm_prefix(rcf_rpc_server *rpcs, const char *dir, const char *prefix,
+                   int *removed)
+{
+    tarpc_rbus_rm_prefix_in  in;
+    tarpc_rbus_rm_prefix_out out;
+
+    memset(&in, 0, sizeof(in));
+    memset(&out, 0, sizeof(out));
+    in.dir = (char *)dir;
+    in.prefix = (char *)prefix;
+
+    rcf_rpc_call(rpcs, "rbus_rm_prefix", &in, &out);
+    CHECK_RETVAL_VAR_ERR_COND(rbus_rm_prefix, out.retval, false,
+                              TE_RC(TE_TAPI, TE_ECORRUPTED), false);
+    TAPI_RPC_LOG(rpcs, rbus_rm_prefix, "%s, %s", "%r removed=%d", dir, prefix,
+                 out.retval, out.removed);
+    if (removed != NULL)
+        *removed = out.removed;
+    RETVAL_TE_ERRNO(rbus_rm_prefix, out.retval);
+}

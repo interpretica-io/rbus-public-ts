@@ -163,6 +163,43 @@ struct tarpc_rbus_rm_tree_out {
     tarpc_int       retval;
 };
 
+/* rbus_dir_scan(): lstat() of every entry of a directory, without
+ * following links: how many of each type, and how many @a uid owns. */
+struct tarpc_rbus_dir_scan_in {
+    struct tarpc_in_arg common;
+
+    string          path<>;
+    tarpc_uint      uid;
+};
+
+struct tarpc_rbus_dir_scan_out {
+    struct tarpc_out_arg common;
+
+    tarpc_int       retval;
+    tarpc_bool      exists;     /* the directory exists */
+    tarpc_int       regular;
+    tarpc_int       links;
+    tarpc_int       fifos;
+    tarpc_int       other;
+    tarpc_int       of_uid;     /* entries that @a uid owns */
+};
+
+/* rbus_rm_prefix(): rbus_rm_tree() of every entry of @a dir whose name
+ * starts with @a prefix. Returns how many it removed. */
+struct tarpc_rbus_rm_prefix_in {
+    struct tarpc_in_arg common;
+
+    string          dir<>;
+    string          prefix<>;
+};
+
+struct tarpc_rbus_rm_prefix_out {
+    struct tarpc_out_arg common;
+
+    tarpc_int       retval;
+    tarpc_int       removed;
+};
+
 /* rbus_proc_owners(): the UIDs of every process, from /proc. */
 struct tarpc_rbus_proc_entry {
     tarpc_int       pid;
@@ -198,5 +235,7 @@ program rbus
         RPC_DEF(rbus_path_stat)
         RPC_DEF(rbus_plant)
         RPC_DEF(rbus_rm_tree)
+        RPC_DEF(rbus_dir_scan)
+        RPC_DEF(rbus_rm_prefix)
     } = 1;
 } = 53;

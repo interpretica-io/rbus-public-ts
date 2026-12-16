@@ -779,3 +779,87 @@ TARPC_FUNC_STATIC(rbus_rm_tree, {},
     MAKE_CALL(out->retval = func(in->path));
     out->common.errno_changed = false;
 })
+
+static te_errno
+rbus_dir_scan(const char *path, unsigned int uid, tarpc_rbus_dir_scan_out *out)
+{
+    struct dirent *de;
+    DIR           *d;
+    int            dfd;
+
+    dfd = open(path, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    /* missing, a link or not a directory: exists stays false */
+    if (dfd < 0)
+        return errno == ENOENT || errno == ELOOP || errno == ENOTDIR ?
+               0 : TE_OS_RC(TE_RPC, errno);
+    d = fdopendir(dfd);
+    if (d == NULL)
+    {
+        close(dfd);
+        return TE_OS_RC(TE_RPC, errno);
+    }
+    out->exists = true;
+    while ((de = readdir(d)) != NULL)
+    {
+        struct stat st;
+
+        if (strcmp(de->d_name, ".") == 0 || strcmp(de->d_name, "..") == 0)
+            continue;
+        if (fstatat(dfd, de->d_name, &st, AT_SYMLINK_NOFOLLOW) != 0)
+            continue;   /* removed during the walk */
+        if (S_ISREG(st.st_mode))
+            out->regular++;
+        else if (S_ISLNK(st.st_mode))
+            out->links++;
+        else if (S_ISFIFO(st.st_mode))
+            out->fifos++;
+        else
+            out->other++;
+        if (st.st_uid == uid)
+            out->of_uid++;
+    }
+    closedir(d);
+    return 0;
+}
+
+TARPC_FUNC_STATIC(rbus_dir_scan, {},
+{
+    MAKE_CALL(out->retval = func(in->path, in->uid, out));
+    out->common.errno_changed = false;
+})
+
+static te_errno
+rbus_rm_prefix(const char *dir, const char *prefix,
+               tarpc_rbus_rm_prefix_out *out)
+{
+    struct dirent *de;
+    DIR           *d;
+    size_t         len = strlen(prefix);
+    te_errno       rc = 0;
+
+    if (len == 0)
+        return TE_RC(TE_RPC, TE_EINVAL);
+    d = opendir(dir);
+    if (d == NULL)
+        return TE_OS_RC(TE_RPC, errno);
+    while ((de = readdir(d)) != NULL)
+    {
+        char path[PATH_MAX];
+
+        if (strncmp(de->d_name, prefix, len) != 0)
+            continue;
+        snprintf(path, sizeof(path), "%s/%s", dir, de->d_name);
+        rc = rbus_rm_tree(path);
+        if (rc != 0)
+            break;
+        out->removed++;
+    }
+    closedir(d);
+    return rc;
+}
+
+TARPC_FUNC_STATIC(rbus_rm_prefix, {},
+{
+    MAKE_CALL(out->retval = func(in->dir, in->prefix, out));
+    out->common.errno_changed = false;
+})

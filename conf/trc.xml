@@ -156,9 +156,13 @@
             <iter result="FAILED"><arg name="build">vuln</arg><arg name="entry">none</arg><notes /><results><result value="FAILED"><verdict>rtrouted kept a /tmp/.rbus that another user owns</verdict></result></results></iter>
             <iter result="FAILED"><arg name="build">vuln</arg><arg name="entry">link</arg><notes /><results><result value="FAILED"><verdict>a root rbus component truncated a file through a link in a /tmp/.rbus that another user owns</verdict></result></results></iter>
             <iter result="FAILED"><arg name="build">vuln</arg><arg name="entry">fifo</arg><notes /><results><result value="FAILED"><verdict>a root rbus component hung on a FIFO in a /tmp/.rbus that another user owns</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="entry">dirlink</arg><notes /><results><result value="FAILED"><verdict>a root rbus component truncated a file through a link in a /tmp/.rbus that another user owns</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="entry">rootlink</arg><notes /><results><result value="FAILED"><verdict>a root rbus component created a file through a link at its marker name</verdict></result></results></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="entry">none</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="entry">link</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="entry">fifo</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="entry">dirlink</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="entry">rootlink</arg><notes /></iter>
           </test>
         </iter>
       </test>
@@ -184,6 +188,24 @@
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="query">Device.TestProvider.PartialPath1.{i}..</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="query">Device.TestProvider.PartialPath1.{i}.</arg><notes /></iter>
             <iter result="PASSED"><arg name="build">fixed</arg><arg name="query">Device.TestProvider.PartialPath1.</arg><notes /></iter>
+          </test>
+          <test name="cached_interval" type="script">
+            <objective>Start the provider with a cached interval subscription of the given interval and count the events</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="interval">1</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="interval">536870912</arg><notes /><results><result value="FAILED"><verdict>an interval subscription restored from the cache published far faster than its interval allows</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="interval">1</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="interval">536870912</arg><notes /></iter>
+          </test>
+          <test name="filter_shape" type="script">
+            <objective>Subscribe with a filter of the given shape, then restart the provider</objective>
+            <notes />
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="shape">and</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="shape">not</arg><notes /><results><result value="FAILED"><verdict>the provider threw its subscription cache away after a restart because of a filter of shape not</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="shape">unknown_root</arg><notes /><results><result value="FAILED"><verdict>the provider took a filter it could not parse as no filter</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="shape">and</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="shape">not</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="shape">unknown_root</arg><notes /></iter>
           </test>
           <test name="interval_overflow" type="script">
             <objective>Subscribe with an interval at the limits and count the events</objective>

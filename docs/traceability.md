@@ -15,6 +15,8 @@
 | REQ-SEC-13 | provider/filter_bytes_compare |
 | REQ-SEC-14 | provider/session_end_type |
 | REQ-SEC-15 | broker/marker_dir |
+| REQ-SEC-16 | provider/cached_interval |
+| REQ-SEC-17 | provider/filter_shape |
 | REQ-FUN-1 | bus/wire_get, deployment/smoke |
 | REQ-FUN-2 | bus/wire_get |
 | REQ-FUN-3 | bus/inbox_route |

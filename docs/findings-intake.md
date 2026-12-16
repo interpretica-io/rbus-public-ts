@@ -58,6 +58,26 @@ Variant hunt:
   claimed).
 - rbus#551: both send paths of rtrouted (`SendMessage`, `ForwardMessage`)
   use the new bounded send.
+
+Review of the pull requests. The automated review of pull requests 550
+to 557 found gaps in the first version of the fixes (decisions.md, D-9).
+The suite got tests for those that a run can show. Each one fails on the
+first version of the fixes and is run on the current one:
+
+- rbus#552: a /tmp/.rbus that is a link to a directory of the user was
+  kept (`marker_dir`, entry `dirlink`: "rtrouted kept a /tmp/.rbus that
+  is a link of another user"). The links and FIFOs of the user stayed in
+  a directory the broker took over ("rtrouted kept entries of another
+  user in /tmp/.rbus"). A link that points nowhere at a marker name left
+  the provider with no marker (entry `rootlink`). On the upstream build
+  the same link makes root create the file it points to.
+- rbus#555: an interval subscription restored from the cache skipped the
+  check (`cached_interval`, 536870912: 167 events in 3 s on the first
+  fix). Upstream floods so hard that the provider stops answering.
+- rbus#557: a NOT filter made the provider remove its whole cache at the
+  next start (`filter_shape`, shape `not`), on upstream and on the first
+  fix. A filter whose root type is not known was taken as no filter
+  (`unknown_root`, status 0).
 - header bounds (9 iterations): not triggered on either build; the
   checks of `rtMessageHeader_Decode()` and the preamble hold. The
   "payload length" drop path that blocks when realloc fails is covered by

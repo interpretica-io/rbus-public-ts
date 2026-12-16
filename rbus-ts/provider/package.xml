@@ -3,7 +3,7 @@
     <description>An rbus provider under a hostile local client</description>
     <!-- @page rbus-provider An rbus provider under a hostile local client
           @objective A provider takes requests from any client of the bus. The tests send rbusTestProvider and rbus_session_mgr requests with values at the limits and check it keeps answering. Each test runs on the upstream build (known-bad control) and on the fixed build.
-          @par Requirements: REQ-SEC-5..6, REQ-SEC-9, REQ-SEC-12..14
+          @par Requirements: REQ-SEC-5..6, REQ-SEC-9, REQ-SEC-12..14, REQ-SEC-16..17
     -->
     <author mailto="maxim.menshikov@interpretica.io" />
     <session track_conf="silent">
@@ -50,6 +50,33 @@
                 <value>536870912</value>
                 <value>2147483647</value>
                 <value>-1</value>
+            </arg>
+        </run>
+        <run name="cached_interval">
+            <script name="cached_interval">
+                <objective>Start the provider with a cached interval subscription of the given interval and count the events. @par Requirements: REQ-SEC-16 (rbus#555) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="interval">
+                <value>1</value>
+                <value>536870912</value>
+            </arg>
+        </run>
+        <run name="filter_shape">
+            <script name="filter_shape">
+                <objective>Subscribe with a filter of the given shape, then restart the provider. @par Requirements: REQ-SEC-17 (rbus#557) @md</objective>
+            </script>
+            <arg name="build">
+                <value>vuln</value>
+                <value>fixed</value>
+            </arg>
+            <arg name="shape">
+                <value>and</value>
+                <value>not</value>
+                <value>unknown_root</value>
             </arg>
         </run>
         <run name="filter_value_type">

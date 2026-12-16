@@ -52,3 +52,34 @@ tapi_fs_stat() does not list sockets, and the stat RPC of TE is not
 built into this RPC provider (ERPCNOTSUPP). deployment/broker_socket uses
 the rbus_path_stat RPC of the suite (lstat on the agent) for
 /tmp/rtrouted.
+
+## D-9 Review comments on the pull requests
+The automated review of rdkcentral/rbus pull requests 550 to 557 found
+gaps in the fixes. Each one was fixed on its branch. Where a run can
+show the gap, the suite has a test that fails on the earlier fix and
+passes on the current one:
+
+- 552: a /tmp/.rbus that is a link, entries of the other user left in a
+  directory the broker took over, a link that points nowhere at a marker
+  name. broker/marker_dir, entries dirlink and rootlink, and the check
+  for entries of the user.
+- 555: an interval restored from the subscription cache skipped the
+  check. provider/cached_interval.
+- 557: a NOT filter in the cache, and a filter whose root type is not
+  known. provider/filter_shape.
+- 554 and 556 asked for upstream unit tests. They are in the branches
+  (rbus_gtest.bin), and the suite already covers both defects.
+
+Three gaps are fixed in the code and have no test here, because the
+suite cannot make them happen:
+
+- 550: the dispatch time T3 of a request to the router's own handler.
+  It is only built with MSG_ROUNDTRIP_TIME, which the RDK builds and the
+  builds of the suite leave off.
+- 551: sendmsg() failing with an error other than EAGAIN after part of a
+  message went out. That needs a fault in the kernel's send path (for
+  example ENOBUFS) at an exact byte. The timeout path, which the suite
+  covers in broker/slow_reader, shuts the connection down the same way.
+- 553: the reference count of a list element with NO_ATOMICS, where
+  rtAtomic.h falls back to a mutex of each file. No build of the suite
+  uses NO_ATOMICS, and a race on a count does not show in a bounded run.

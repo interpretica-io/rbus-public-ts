@@ -19,6 +19,10 @@
                 <value>_RTROUTED.INBOX.SUBSCRIBE</value>
                 <value>rbus-ts.ordinary.topic</value>
             </arg>
+            <arg name="own_inbox">
+                <value>TRUE</value>
+                <value>FALSE</value>
+            </arg>
         </run>
         <run name="subscribe_badjson">
             <script name="subscribe_badjson">

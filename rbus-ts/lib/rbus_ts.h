@@ -316,6 +316,14 @@ typedef struct rbus_ts_client {
     char            inbox[128];
 } rbus_ts_client;
 
+/**
+ * Connect to rtrouted as a raw rtmessage client, without the inbox
+ * subscription that rtConnection makes first. The inbox name is still set,
+ * so that the caller can subscribe to it later.
+ */
+extern te_errno rbus_ts_client_connect(rbus_ts_client *cl,
+                                       rcf_rpc_server *rpcs, const char *tag);
+
 /** Connect and register the inbox. The broker's reply is awaited. */
 extern te_errno rbus_ts_client_open(rbus_ts_client *cl, rcf_rpc_server *rpcs,
                                     const char *tag);

@@ -10,7 +10,7 @@ findings below come from code reading and the runs of this suite.
 
 | Id | Defect | CWE | Status upstream | Test | vuln | fixed |
 |---|---|---|---|---|---|---|
-| RBUS-TS-1 | rtrouted: use after free in the dispatch loop when a client unsubscribes from `_RTROUTED.INBOX.SUBSCRIBE` | CWE-416 | new | broker/dispatch_uaf | FAILED (heap-use-after-free, frame rtRouter_DispatchMessageFromClient) | PASSED |
+| RBUS-TS-1 | rtrouted: use after free in the dispatch loop when a client unsubscribes from `_RTROUTED.INBOX.SUBSCRIBE` | CWE-416 | new (PR 542 limits a client to one .INBOX. subscription, but a client whose first subscription is this topic still triggers it on a PR 542 build) | broker/dispatch_uaf | FAILED (heap-use-after-free, frame rtRouter_DispatchMessageFromClient) | PASSED |
 | RBUS-TS-2 | provider: stack overflow releasing an object with many sibling children | CWE-674 | new (PR 542 caps lists and depth, not siblings) | provider/sibling_release | FAILED at 100000 (stack-overflow) | PASSED |
 | RBUS-TS-3 | provider: endless loop in `_convert_reg_name_to_instance_name()` | CWE-835 | new (PR 542 adds bounds, the loop stays) | provider/partial_path_loop | FAILED | PASSED |
 | RBUS-TS-4 | provider: interval * 1000 overflows; 536870912 gives thousands of events per second | CWE-190 | new (PRs cap the number of subscriptions only) | provider/interval_overflow | FAILED (4 iterations) | PASSED |

@@ -101,10 +101,14 @@
           <test name="dispatch_uaf" type="script">
             <objective>Subscribe to a topic and unsubscribe with a message to the router topic</objective>
             <notes />
-            <iter result="FAILED"><arg name="build">vuln</arg><arg name="topic">_RTROUTED.INBOX.SUBSCRIBE</arg><notes /><results><result value="FAILED"><verdict>rtrouted died after a client unsubscribed from a topic of the router (heap-use-after-free)</verdict></result></results></iter>
-            <iter result="PASSED"><arg name="build">vuln</arg><arg name="topic">rbus-ts.ordinary.topic</arg><notes /></iter>
-            <iter result="PASSED"><arg name="build">fixed</arg><arg name="topic">_RTROUTED.INBOX.SUBSCRIBE</arg><notes /></iter>
-            <iter result="PASSED"><arg name="build">fixed</arg><arg name="topic">rbus-ts.ordinary.topic</arg><notes /></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="own_inbox">TRUE</arg><arg name="topic">_RTROUTED.INBOX.SUBSCRIBE</arg><notes /><results><result value="FAILED"><verdict>rtrouted died after a client unsubscribed from a topic of the router (heap-use-after-free)</verdict></result></results></iter>
+            <iter result="FAILED"><arg name="build">vuln</arg><arg name="own_inbox">FALSE</arg><arg name="topic">_RTROUTED.INBOX.SUBSCRIBE</arg><notes /><results><result value="FAILED"><verdict>rtrouted died after a client unsubscribed from a topic of the router (heap-use-after-free)</verdict></result></results></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="own_inbox">TRUE</arg><arg name="topic">rbus-ts.ordinary.topic</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">vuln</arg><arg name="own_inbox">FALSE</arg><arg name="topic">rbus-ts.ordinary.topic</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="own_inbox">TRUE</arg><arg name="topic">_RTROUTED.INBOX.SUBSCRIBE</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="own_inbox">FALSE</arg><arg name="topic">_RTROUTED.INBOX.SUBSCRIBE</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="own_inbox">TRUE</arg><arg name="topic">rbus-ts.ordinary.topic</arg><notes /></iter>
+            <iter result="PASSED"><arg name="build">fixed</arg><arg name="own_inbox">FALSE</arg><arg name="topic">rbus-ts.ordinary.topic</arg><notes /></iter>
           </test>
           <test name="subscribe_badjson" type="script">
             <objective>Send a subscribe payload that is not valid JSON</objective>

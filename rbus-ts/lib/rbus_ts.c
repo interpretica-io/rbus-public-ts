@@ -523,11 +523,10 @@ rbus_ts_client_subscribe(rbus_ts_client *cl, int add, const char *topic,
 }
 
 te_errno
-rbus_ts_client_open(rbus_ts_client *cl, rcf_rpc_server *rpcs, const char *tag)
+rbus_ts_client_connect(rbus_ts_client *cl, rcf_rpc_server *rpcs,
+                       const char *tag)
 {
     static unsigned int n;
-    te_string           json = TE_STRING_INIT;
-    rbus_ts_msg         msg = { .payload = TE_DBUF_INIT(0) };
     int                 err = 0;
     te_errno            rc;
 
@@ -542,6 +541,19 @@ rbus_ts_client_open(rbus_ts_client *cl, rcf_rpc_server *rpcs, const char *tag)
         return rc;
     if (cl->fd < 0)
         return TE_OS_RC(TE_TAPI, err);
+    return 0;
+}
+
+te_errno
+rbus_ts_client_open(rbus_ts_client *cl, rcf_rpc_server *rpcs, const char *tag)
+{
+    te_string           json = TE_STRING_INIT;
+    rbus_ts_msg         msg = { .payload = TE_DBUF_INIT(0) };
+    te_errno            rc;
+
+    rc = rbus_ts_client_connect(cl, rpcs, tag);
+    if (rc != 0)
+        return rc;
 
     /* as rtConnection does: the inbox route, with a reply requested */
     rbus_ts_sub_json(&json, 1, cl->inbox, 1);

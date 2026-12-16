@@ -10,7 +10,12 @@
  * router's handler frees the client's route, which the walk already holds
  * as the next one.
  *
- * The client is an ordinary local user (the USER agent); rtrouted runs as
+ * With own_inbox the client first subscribes to its own inbox, as
+ * rtConnection does. Without it, _RTROUTED.INBOX.SUBSCRIBE is the client's
+ * first subscription: a router that accepts only one .INBOX. subscription
+ * per client (open PR 542) still takes it as the client's inbox.
+ *
+ * The client is an ordinary local user (the USER agent). rtrouted runs as
  * root (the IUT agent), as rbus.service starts it.
  *
  * Copyright (C) 2026 Interpretica Unipessoal Lda
@@ -28,6 +33,7 @@ main(int argc, char **argv)
 {
     const char    *build;
     const char    *topic;
+    bool           own_inbox;
     rbus_ts_ctx    ctx = { .factory = NULL };
     rbus_ts_client cl = { .fd = -1 };
     rbus_ts_san    san = { .frames = TE_STRING_INIT };
@@ -36,14 +42,19 @@ main(int argc, char **argv)
     TEST_START;
     TEST_GET_STRING_PARAM(build);
     TEST_GET_STRING_PARAM(topic);
+    TEST_GET_BOOL_PARAM(own_inbox);
 
     TEST_STEP("Start rtrouted (%s) as root", build);
     CHECK_RC(rbus_ts_ctx_init(&ctx, build));
     CHECK_RC(rbus_ts_broker_start(&ctx));
 
-    TEST_STEP("As a local user, subscribe to %s and unsubscribe with a "
-              "message to the router's subscribe topic", topic);
-    CHECK_RC(rbus_ts_client_open(&cl, ctx.user, "uaf"));
+    TEST_STEP("As a local user, %s, subscribe to %s and unsubscribe "
+              "with a message to the router's subscribe topic",
+              own_inbox ? "with an inbox" : "with no inbox", topic);
+    if (own_inbox)
+        CHECK_RC(rbus_ts_client_open(&cl, ctx.user, "uaf"));
+    else
+        CHECK_RC(rbus_ts_client_connect(&cl, ctx.user, "uaf"));
     CHECK_RC(rbus_ts_client_subscribe(&cl, 1, topic, 7));
     te_motivated_msleep(300, "let the router add the route");
     CHECK_RC(rbus_ts_client_subscribe(&cl, 0, topic, 7));

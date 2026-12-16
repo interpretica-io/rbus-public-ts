@@ -91,7 +91,10 @@ The second review of the pull requests added:
   (rbusApiIntervalSubTest.test2). The suite checks the cache in
   provider/cached_interval.
 - 557: a string or byte filter value longer than the 16-bit length of the
-  cache. provider/filter_shape, shapes *_max and *_long.
+  cache. provider/filter_shape, shapes *_max and *_long. The branch has
+  the unit test rbusApiValueChangeTest.test3 for the same filters made
+  through the API. On develop it stops on the assertion in
+  rbusValue_Encode().
 
 One gap is fixed in the code and has no test here:
 

@@ -18,13 +18,13 @@ fixes.
 | host-baseline | accounts, account integrity, file permissions and process owners of the agent (tsf-fs and an RPC on `/proc`) |
 | deployment | the install manifest, `conf/rbus.service`, who can reach the broker, a smoke scenario |
 | bus | known-good controls: a get through librbus and through the suite's own frames, routing between two clients |
-| broker | rtrouted under a hostile client: dispatch use after free, bad subscribe JSON, a client that does not read, header limits, a /tmp/.rbus made by the user |
-| provider | rbusTestProvider and rbus_session_mgr under a hostile client: sibling release, partial path loop, interval overflow, filter value types, byte filter comparison, session id types |
+| broker | rtrouted under a hostile client: dispatch use after free, the dispatch time in a reply of the router, bad subscribe JSON, a client that does not read, header limits, a /tmp/.rbus made by the user or a link to one |
+| provider | rbusTestProvider and rbus_session_mgr under a hostile client: sibling release, partial path loop, interval overflow, an interval restored from the subscription cache, filter value types, NOT and unknown filters in the cache, byte filter comparison, session id types |
 
 ## How it reaches rbus
 
 No test runs a script or a CLI. The agent library `agent/rpcs_rbus`
-gives the tests five RPCs:
+gives the tests these RPCs:
 
 - `rbus_rt_connect`, `rbus_rt_send`, `rbus_rt_recv`, `rbus_rt_drain`: raw
   rtMessage frames over the Unix socket, as any local process sends them.
@@ -33,6 +33,9 @@ gives the tests five RPCs:
 - `rbus_client_get`: `rbus_open()` and `rbus_get()` of the real librbus,
   loaded with `dlopen()` in a child with a deadline.
 - `rbus_proc_owners`: the UIDs of every process, for the host baseline.
+- `rbus_path_stat`, `rbus_plant`, `rbus_dir_scan`, `rbus_rm_tree`,
+  `rbus_rm_prefix`: the files of `/tmp/.rbus` and of the subscription
+  cache, with `O_NOFOLLOW`, as the user or as root.
 
 rtrouted and the providers run as `tapi_job` jobs on the IUT agent (root).
 Their ASan reports come through job filters; the function names of the

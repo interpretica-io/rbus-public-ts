@@ -47,6 +47,13 @@ harness/build-live.sh <upstream-src> <fixed-src> [out]
 builds `rbus-plain`, `rbus-asan`, `rbus-fixed`, `rbus-fixed-asan` under
 `out` (default `$HOME/aob`, exported to the suite as `RBUS_TS_BUILD`).
 
+`<upstream-src>` is rdkcentral/rbus `develop` at 4c66b06. `<fixed-src>` is
+the same revision with the `fix/*` branches of interpretica-io/rbus
+merged, the branches of rdkcentral/rbus pull requests 550 to 557. Two
+tests, `broker/subscribe_badjson` and `provider/session_end_type`, also
+need the fixes for these defects in open pull request 542. Without them
+they fail on the fixed build.
+
 ## Run
 
 ```
@@ -59,9 +66,10 @@ git clone https://github.com/interpretica-io/test-environment ../test-environmen
 
 ## Findings
 
-See `docs/findings-intake.md`. Nine new defects (RBUS-TS-1 to 5 and 7
-to 10) and one known (RBUS-TS-6, open PR 542) fail on the upstream build
-and pass on the fixed one.
+See `docs/findings-intake.md`. Eight new defects fail on the upstream build
+and pass on the fixed one. Their fixes are rdkcentral/rbus pull requests
+550 to 557. Two more defects that the suite found are also fixed by the
+open pull request 542, and the suite keeps them as regression guards.
 
 The assessment is in `docs/`: domain, requirements, threat model,
 findings intake, security ideas, decisions, topology, traceability, open

@@ -23,8 +23,10 @@ server).
 
 ## D-4 What counts as new
 A defect is claimed new only if no open or closed upstream pull request
-fixes it (all were read on the revision date). RBUS-TS-6 is fixed by open
-PR 542 and is kept as a regression guard, not a finding.
+fixes it (all were read on the revision date). Two defects the suite found
+(the subscribe payload that is not JSON and the type of the session id)
+are fixed by open PR 542 too. They are kept as regression guards, not as
+new findings.
 
 ## D-5 Tracing
 The evidence that a test reached its target is the symbolized ASan stack

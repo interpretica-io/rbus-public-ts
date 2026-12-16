@@ -9,7 +9,7 @@
     <session track_conf="silent">
         <run name="dispatch_uaf">
             <script name="dispatch_uaf">
-                <objective>Subscribe to a topic and unsubscribe with a message to the router topic. @par Requirements: REQ-SEC-1 (RBUS-TS-1) @md</objective>
+                <objective>Subscribe to a topic and unsubscribe with a message to the router topic. @par Requirements: REQ-SEC-1 (rbus#550) @md</objective>
             </script>
             <arg name="build">
                 <value>vuln</value>
@@ -26,7 +26,7 @@
         </run>
         <run name="subscribe_badjson">
             <script name="subscribe_badjson">
-                <objective>Send a subscribe payload that is not valid JSON. @par Requirements: REQ-SEC-2 (RBUS-TS-6, PR 542) @md</objective>
+                <objective>Send a subscribe payload that is not valid JSON. @par Requirements: REQ-SEC-2 (PR 542) @md</objective>
             </script>
             <arg name="build">
                 <value>vuln</value>
@@ -41,7 +41,7 @@
         </run>
         <run name="slow_reader">
             <script name="slow_reader">
-                <objective>Subscribe, never read, and make the broker write to the client. @par Requirements: REQ-SEC-3 (RBUS-TS-5) @md</objective>
+                <objective>Subscribe, never read, and make the broker write to the client. @par Requirements: REQ-SEC-3 (rbus#551) @md</objective>
             </script>
             <arg name="build">
                 <value>vuln</value>
@@ -73,7 +73,7 @@
         </run>
         <run name="marker_dir">
             <script name="marker_dir">
-                <objective>Let the local user make /tmp/.rbus first, with the given entries, then start the bus as root. @par Requirements: REQ-SEC-15 (RBUS-TS-10) @md</objective>
+                <objective>Let the local user make /tmp/.rbus first, with the given entries, then start the bus as root. @par Requirements: REQ-SEC-15 (rbus#552) @md</objective>
             </script>
             <arg name="build">
                 <value>vuln</value>

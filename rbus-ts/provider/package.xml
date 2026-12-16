@@ -9,7 +9,7 @@
     <session track_conf="silent">
         <run name="sibling_release">
             <script name="sibling_release">
-                <objective>Set a value that is an object with many sibling children. @par Requirements: REQ-SEC-5 (RBUS-TS-2) @md</objective>
+                <objective>Set a value that is an object with many sibling children. @par Requirements: REQ-SEC-5 (rbus#553) @md</objective>
             </script>
             <arg name="build">
                 <value>vuln</value>
@@ -22,7 +22,7 @@
         </run>
         <run name="partial_path_loop">
             <script name="partial_path_loop">
-                <objective>Get a partial path that holds a literal {i}. @par Requirements: REQ-SEC-6 (RBUS-TS-3) @md</objective>
+                <objective>Get a partial path that holds a literal {i}. @par Requirements: REQ-SEC-6 (rbus#554) @md</objective>
             </script>
             <arg name="build">
                 <value>vuln</value>
@@ -36,7 +36,7 @@
         </run>
         <run name="interval_overflow">
             <script name="interval_overflow">
-                <objective>Subscribe with an interval at the limits and count the events. @par Requirements: REQ-SEC-9 (RBUS-TS-4) @md</objective>
+                <objective>Subscribe with an interval at the limits and count the events. @par Requirements: REQ-SEC-9 (rbus#555) @md</objective>
             </script>
             <arg name="build">
                 <value>vuln</value>
@@ -54,7 +54,7 @@
         </run>
         <run name="filter_value_type">
             <script name="filter_value_type">
-                <objective>Subscribe with a filter whose value has the given type. @par Requirements: REQ-SEC-12 (RBUS-TS-7) @md</objective>
+                <objective>Subscribe with a filter whose value has the given type. @par Requirements: REQ-SEC-12 (rbus#557) @md</objective>
             </script>
             <arg name="build">
                 <value>vuln</value>
@@ -71,7 +71,7 @@
         </run>
         <run name="filter_bytes_compare">
             <script name="filter_bytes_compare">
-                <objective>Subscribe twice with byte filters of the given lengths. @par Requirements: REQ-SEC-13 (RBUS-TS-8) @md</objective>
+                <objective>Subscribe twice with byte filters of the given lengths. @par Requirements: REQ-SEC-13 (rbus#556) @md</objective>
             </script>
             <arg name="build">
                 <value>vuln</value>
@@ -92,7 +92,7 @@
         </run>
         <run name="session_end_type">
             <script name="session_end_type">
-                <objective>End a session with a session id of the given type. @par Requirements: REQ-SEC-14 (RBUS-TS-9) @md</objective>
+                <objective>End a session with a session id of the given type. @par Requirements: REQ-SEC-14 (rbus#542) @md</objective>
             </script>
             <arg name="build">
                 <value>vuln</value>
